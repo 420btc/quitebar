@@ -5,7 +5,7 @@ import { Check, ChevronLeft, ChevronRight, CircleHelp, Search, Trash2, X } from 
 import type { Order, OrderItem, Product } from '@/lib/bar-db'
 
 type ParsedOrder = Order & { rawWaiter: string; confidence: number; note: string | null; sourceMessage: string }
-type AnalysisSummary = { messagesAnalyzed: number; ordersFound: number; discardedMessages: number; needsReview: number }
+type AnalysisSummary = { messagesAnalyzed: number; ordersFound: number; discardedMessages: number; needsReview: number; failedBatches?: number }
 type Props = {
   orders: ParsedOrder[]
   products: Product[]
@@ -41,7 +41,7 @@ export function WhatsAppImportReview({ orders, products, summary, mode, onModeCh
 
   return <section className="review-card import-review-workspace">
     <div className="review-head"><div><span className="eyebrow">PASO 2 · REVISA ANTES DE GUARDAR</span><h3>{orders.length.toLocaleString('es-ES')} comandas listas para revisar</h3><p>Todo es editable. El original no se guarda hasta que confirmes.</p></div><button className="import-help-button" onClick={() => { setGuideStep(0); setGuideOpen(true) }}><CircleHelp size={16}/> Cómo revisar</button></div>
-    {summary && <div className="ai-review-summary" role="status"><div><b>Cribado de DeepSeek</b><span>{summary.messagesAnalyzed.toLocaleString('es-ES')} mensajes revisados · {summary.ordersFound.toLocaleString('es-ES')} comandas candidatas · {summary.discardedMessages.toLocaleString('es-ES')} descartados · {summary.needsReview.toLocaleString('es-ES')} para revisar con atención.</span></div><small>La IA ayuda a clasificar, pero puede equivocarse. Comprueba los mensajes originales antes de importar.</small></div>}
+    {summary && <div className="ai-review-summary" role="status"><div><b>Cribado de DeepSeek</b><span>{summary.messagesAnalyzed.toLocaleString('es-ES')} mensajes revisados · {summary.ordersFound.toLocaleString('es-ES')} comandas candidatas · {summary.discardedMessages.toLocaleString('es-ES')} descartados · {summary.needsReview.toLocaleString('es-ES')} para revisar con atención.</span></div><small>La IA ayuda a clasificar, pero puede equivocarse. Comprueba los mensajes originales antes de importar.{summary.failedBatches ? ` ${summary.failedBatches} tanda(s) no se pudieron analizar; esos mensajes no aparecen aquí.` : ''}</small></div>}
     <div className="review-summary"><span><b>{orders.length.toLocaleString('es-ES')}</b> comandas</span><span><b>{total.toLocaleString('es-ES')}</b> artículos</span><span><b>{new Set(orders.map(order => order.rawWaiter)).size.toLocaleString('es-ES')}</b> remitentes</span></div>
     <div className="review-toolbar"><label className="import-review-search"><Search size={16}/><input aria-label="Buscar comandas importadas" placeholder="Buscar mesa, mote, camarero o artículo" value={query} onChange={event => setQuery(event.target.value)}/></label><span>{visibleOrders.length.toLocaleString('es-ES')} de {orders.length.toLocaleString('es-ES')}</span>{orders.length > 0 && <button className="import-clear-button" onClick={() => onOrdersChange([])}><Trash2 size={15}/> Eliminar todas</button>}</div>
     {orders.length === 0 ? <div className="import-empty-review"><Check size={20}/><div><b>No queda ninguna comanda para importar</b><span>Vuelve al paso anterior para analizar otro archivo.</span></div></div> : <div className="import-order-list">

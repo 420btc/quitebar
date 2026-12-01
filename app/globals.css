@@ -240,3 +240,67 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .order-workbench.ticket-first .ticket-panel{order:-1}
 @media(max-width:920px){.prefs-groups{grid-template-columns:1fr}}
 @media(max-width:760px){.panel-tools{width:100%}.settings-button{min-height:50px;padding:0 13px;font-size:15px}.prefs-panel{padding:13px}.prefs-head{flex-direction:column}.move-buttons button{width:46px;height:46px}.order-workbench.ticket-first{grid-template-columns:1fr}}
+/* ── Resumen tipo trading ── */
+.sales-card{margin:12px 0}
+.line-chart{margin-top:10px}
+.line-chart svg{width:100%;height:auto;display:block}
+.lc-grid{stroke:rgba(255,255,255,.09);stroke-width:1}
+.lc-axis{fill:var(--soft-text);font-size:12px;font-weight:600}
+.lc-legend{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--soft-text);font-size:14px;font-weight:600}
+.lc-legend span{display:flex;align-items:center;gap:8px}
+.lc-legend i{width:12px;height:12px;border-radius:50%;background:#d46a7d;display:inline-block}
+.lc-legend b{color:#f0d3d8;font-size:20px}
+.lc-meta{display:flex;align-items:baseline;gap:10px}
+.lc-meta small{color:var(--soft-text);font-size:12px;font-weight:600}
+.light-mode .lc-meta small{color:#6a6460}
+.donut-wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-top:10px}
+.donut{width:176px;height:176px;flex:none}
+.donut-track{fill:none;stroke:var(--surface-3);stroke-width:18}
+.donut-total{fill:var(--main-text);font:700 26px Georgia,serif}
+.donut-label{fill:var(--soft-text);font-size:12px;font-weight:600}
+.donut-legend{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;flex:1;min-width:170px}
+.donut-legend li{display:grid;grid-template-columns:14px 1fr auto;align-items:center;gap:10px;font-size:15px;color:var(--main-text)}
+.donut-legend i{width:13px;height:13px;border-radius:4px}
+.donut-legend b{color:var(--soft-text);font-size:15px}
+.product-stats{display:flex;flex-direction:column;margin-top:10px}
+.product-stats-head,.product-stats-row{display:grid;grid-template-columns:minmax(180px,2.2fr) 1fr 1fr 1fr;gap:12px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--divider);font-size:16px}
+.product-stats-head{color:var(--soft-text);font-size:12px;font-weight:700;letter-spacing:.6px}
+.product-stats-row:last-child{border-bottom:0}
+.ps-name{display:flex;align-items:center;gap:10px;min-width:0}
+.ps-name i{width:13px;height:13px;border-radius:4px;flex:none}
+.ps-name b{font-size:16px}
+.ps-name small{color:var(--soft-text);font-size:12px;margin-left:auto;white-space:nowrap}
+.waiter-stats{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.waiter-stats>div{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font-size:15px}
+.waiter-stats span{font-weight:600;color:var(--main-text)}
+.waiter-stats strong{font-size:16px;color:var(--main-text)}
+.waiter-stats small{grid-column:1/-1;color:var(--soft-text);font-size:12px}
+.waiter-stats .progress-track{grid-column:1/-1;height:7px}
+.light-mode .lc-legend b{color:#8c2f43}
+.light-mode .lc-grid{stroke:rgba(35,32,29,.13)}
+.light-mode .lc-stop-a{stop-color:#8c2f43}
+.light-mode .lc-stop-b{stop-color:#b0435a}
+.light-mode .lc-stop-c{stop-color:#d46a7d}
+@media(max-width:760px){.product-stats{overflow:auto}.product-stats-head,.product-stats-row{min-width:560px;font-size:15px}.ps-name b{font-size:15px}.donut{width:150px;height:150px;margin:0 auto}.donut-wrap{flex-direction:column}.donut-legend{width:100%}.lc-axis{font-size:13px}.sales-card .analytics-title{flex-wrap:wrap}}
+/* ── Opciones de gráfica y tutorial ── */
+.sales-tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.chart-options{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--surface-2);border:1px solid var(--divider);flex-wrap:wrap}
+.chart-options button{min-height:38px;padding:0 15px;border:0;border-radius:999px;background:transparent;color:var(--soft-text);font-size:14px;font-weight:700}
+.chart-options button:hover{color:var(--main-text)}
+.chart-options button.active{background:#8c2f43;color:#f9edef}
+.tutorial-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin:6px 0 14px}
+.tutorial-card{border:1px solid var(--divider);border-radius:14px;background:var(--surface);padding:20px}
+.tutorial-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:rgba(140,47,67,.22);color:#e7a9b4;margin-bottom:10px}
+.tutorial-card h3{font:22px Georgia,serif;margin:0 0 10px}
+.tutorial-card ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;color:var(--main-text);font-size:16px;line-height:1.45}
+.tutorial-card ol b{color:#f0c3cb}
+.tutorial-note p{color:var(--soft-text);font-size:16px;line-height:1.6;margin:8px 0 0}
+.light-mode .tutorial-card ol b{color:#8c2f43}
+.light-mode .tutorial-icon{background:rgba(140,47,67,.12);color:#8c2f43}
+@media(max-width:760px){.chart-options button{min-height:40px;padding:0 12px;font-size:13px}.tutorial-card{padding:16px}.tutorial-card h3{font-size:20px}.tutorial-card ol{font-size:15px}}
+/* ── Gráfica TradingView ── */
+.tv-chart{position:relative;margin-top:10px;border-radius:12px;overflow:hidden}
+.tv-canvas{width:100%;height:320px}
+.tv-tip{position:absolute;top:8px;left:10px;z-index:2;padding:6px 10px;border-radius:8px;background:rgba(140,47,67,.94);color:#fdeff1;font-size:13px;font-weight:600;opacity:0;transition:opacity .15s;pointer-events:none}
+.tv-unit{position:absolute;right:10px;bottom:6px;color:var(--soft-text);font-size:12px;font-weight:600;pointer-events:none}
+@media(max-width:760px){.tv-canvas{height:260px}}
