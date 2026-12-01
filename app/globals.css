@@ -817,3 +817,28 @@ html,body{max-width:100%}
  .receipt-scroll{overflow:visible!important;padding:0!important;display:block!important;background:none!important}
 }
 @page{size:80mm auto;margin:3mm}
+/* ── Mesas circulares tipo TPV ── */
+.table-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;justify-items:center}
+.table-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;max-width:118px;aspect-ratio:1;height:auto;min-height:0;padding:13%;border:3px solid #6f6a64;border-left-width:3px;border-radius:50%;text-align:center;overflow:hidden;background-image:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,0) 50%,rgba(0,0,0,.26));box-shadow:inset 0 2px 2px rgba(255,255,255,.06),inset 0 -6px 10px rgba(0,0,0,.4),0 6px 14px rgba(0,0,0,.34),0 2px 4px rgba(0,0,0,.3);transition:transform .12s ease,box-shadow .15s ease,border-color .2s ease}
+.table-card:active{transform:scale(.97)}
+.table-card b{font-size:23px;line-height:1;margin:0;text-shadow:0 1px 1px rgba(0,0,0,.3)}
+.table-card small{display:block;width:100%;max-width:100%;margin:0;text-align:center;font-size:9.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.table-card em{display:block;width:100%;margin:0 auto;text-align:center;align-self:center;font-size:9px;line-height:1;font-style:normal;opacity:.8}
+.table-state-dot{position:absolute;top:13%;right:22%;width:8px;height:8px;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
+.table-free{border-color:rgba(123,175,138,.55);background-color:rgba(123,175,138,.1)}
+.table-active{border-color:#d5a762;background-color:rgba(213,167,98,.14)}
+.table-ready{border-color:#7baf8a;background-color:rgba(123,175,138,.18)}
+.table-served{border-color:#83a9d0;background-color:rgba(131,169,208,.12)}
+.table-bill{border-color:#83a9d0;background-color:rgba(131,169,208,.16)}
+.table-card.chosen{outline:3px solid #dd97a4;outline-offset:3px;box-shadow:0 0 0 6px rgba(221,151,164,.18),inset 0 2px 2px rgba(255,255,255,.06),inset 0 -6px 10px rgba(0,0,0,.4),0 6px 14px rgba(0,0,0,.34)}
+.light-mode .table-card{background-image:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,255,255,0) 55%,rgba(0,0,0,.06));box-shadow:inset 0 2px 3px rgba(255,255,255,.8),inset 0 -4px 8px rgba(0,0,0,.08),0 5px 12px rgba(0,0,0,.16),0 2px 3px rgba(0,0,0,.1)}
+.light-mode .table-card b{text-shadow:0 1px 1px rgba(255,255,255,.7)}
+.light-mode .table-state-dot{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+@media(max-width:760px){
+ .table-grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:9px}
+ .table-card{max-width:96px;padding:11%;border-width:2.5px;box-shadow:inset 0 2px 2px rgba(255,255,255,.05),inset 0 -5px 8px rgba(0,0,0,.36),0 4px 10px rgba(0,0,0,.3)}
+ .table-card b{font-size:19px}
+ .table-card small{font-size:8.5px}
+ .table-card em{font-size:8px}
+ .table-state-dot{top:12%;right:20%;width:7px;height:7px}
+}
