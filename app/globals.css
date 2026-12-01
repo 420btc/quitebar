@@ -512,3 +512,73 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .light-mode .kds-history-status i{background:#3f7f55}
 @media(min-width:761px){.kds-history-overlay{align-items:center}.kds-history-panel{border-radius:18px;max-height:82vh}}
 @media(max-width:760px){.history-button{min-height:48px;padding:0 12px;font-size:14px}.kds-history-panel{width:100%}.kds-history-bubble li{font-size:16px}.kds-history-bubble-head b{font-size:19px}.kds-history-filters{gap:7px;padding:10px 12px}.kds-history-filters>button{flex:1;min-height:48px;padding:0 10px;font-size:15px}.kds-history-date{flex-basis:100%;margin-left:0;justify-content:center;min-height:48px}.kds-history-date input{flex:1;text-align:center}}
+/* ── Móvil: sin scroll horizontal y espacios optimizados ── */
+html,body{max-width:100%}
+.tpv-shell{overflow-x:clip}
+@media(max-width:760px){
+ .workspace,.page-content{max-width:100%;min-width:0;overflow-x:clip}
+ .page-content{padding:14px 12px 30px}
+ /* Zonas: 2 x 2, sin deslizar */
+ .zone-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow:visible;border:0;margin:14px 0 14px}
+ .zone-tabs button{width:100%;justify-content:center;white-space:normal;text-align:center;padding:11px 10px;min-height:62px;font-size:16px;gap:9px;border-radius:12px}
+ .zone-tabs button svg{width:24px;height:24px}
+ /* Categorías: rejilla, sin deslizar */
+ .category-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;overflow:visible;border:0;margin:12px 0}
+ .category-tabs button{white-space:normal;justify-content:center;text-align:center;padding:10px 8px;min-height:56px;font-size:16px;border:1px solid var(--divider);border-radius:11px;min-width:0;font-weight:700}
+ .category-tabs button.active{border-color:rgba(183,111,126,.5)}
+ .category-tabs .cat-dot{width:14px;height:14px}
+ /* Mesas */
+ .table-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .table-card{min-height:96px;padding:10px;border-radius:11px}
+ .table-card b{font-size:22px}
+ .table-card small{font-size:12px;margin-top:6px}
+ .table-card em{font-size:11px}
+ .table-legend{gap:14px;font-size:14px}
+ /* Productos */
+ .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .product-card{min-height:98px;padding:12px;grid-template-columns:38px 1fr;column-gap:10px;border-radius:11px}
+ .product-icon{width:38px;height:38px;border-radius:9px}
+ .product-name{font-size:17px;line-height:1.25;padding-right:18px}
+ .product-price{font-size:14px}
+ .product-add{width:18px;height:18px;top:10px;right:8px}
+ .modifier-list{gap:8px}
+ .modifier-list button{min-height:50px;font-size:15px;padding:10px 14px}
+ .note-input{height:52px;font-size:16px}
+ /* Carta: tarjetas apiladas, sin tabla ancha */
+ .menu-table{overflow:visible;border:0;background:transparent}
+ .menu-head{display:none}
+ .menu-row{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"product price" "category stock";row-gap:8px;column-gap:10px;padding:12px;border:1px solid var(--divider);border-radius:10px;background:var(--surface);margin-bottom:8px}
+ .menu-row:last-child{margin-bottom:0}
+ .menu-row .menu-product{grid-area:product;min-width:0}
+ .menu-row .menu-product b{overflow-wrap:anywhere}
+ .menu-row .category-tag{grid-area:category}
+ .menu-row>b{grid-area:price;justify-self:end;font-size:16px}
+ .menu-row .stock-toggle{grid-area:stock;justify-self:end}
+ /* Resumen */
+ .stats-grid{grid-template-columns:1fr 1fr;gap:8px}
+ .analytics-grid{grid-template-columns:1fr}
+ .analytics-card,.sales-card{min-width:0}
+ .sales-tools{width:100%}
+ .chart-options{width:100%;justify-content:flex-start}
+ .chart-options button{flex:1;min-width:0}
+ .tv-canvas{height:220px}
+ .product-cards{grid-template-columns:1fr}
+ .ps-metrics{grid-template-columns:1fr 1fr 1fr;gap:6px}
+ .donut-wrap{min-width:0}
+ /* Paneles */
+ .menu-panel,.ticket-panel{padding:12px;min-width:0}
+ .panel-head{gap:8px}
+ .panel-tools{min-width:0}
+ .panel-tools .search-box{min-width:0}
+ /* Cocina */
+ .kitchen-screen,.kitchen-grid,.kitchen-toolbar{min-width:0}
+ .kitchen-grid{grid-template-columns:1fr}
+ /* Historial y copias */
+ .kds-history-panel{max-width:100%}
+ .review-tabs{flex-wrap:wrap;overflow:visible}
+ .import-order-list{overflow-x:hidden}
+ .import-card,.review-card{max-width:100%}
+ /* El carrusel de habituales es el único desplazamiento horizontal, y va dentro de su marco */
+ .favorite-wheel-wrap{max-width:100%}
+ .favorite-wheel{max-width:100%}
+}
