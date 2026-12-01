@@ -3,7 +3,7 @@ import path from 'node:path'
 
 export type Product = { id: string; name: string; category: string; price: number; available: boolean }
 export type OrderItem = { id: string; productId: string; name: string; quantity: number; price: number; modifiers: string[]; note?: string; ready?: boolean }
-export type Order = { id: string; location: string; zone: string; waiter: string; createdAt: string; status: 'active' | 'ready' | 'bill'; items: OrderItem[] }
+export type Order = { id: string; location: string; zone: string; waiter: string; createdAt: string; readyAt?: string; servedAt?: string; served?: boolean; status: 'active' | 'ready' | 'bill'; items: OrderItem[] }
 export type Favorite = { name: string; usual: string[] }
 export type BarState = { updatedAt: string; products: Product[]; locations: string[]; favorites: Favorite[]; orders: Order[]; history: Order[] }
 
