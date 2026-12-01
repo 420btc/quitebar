@@ -33,7 +33,7 @@ En hora punta una comanda se pierde entre papel, avisos de WhatsApp y prisas. El
 - **Copias de seguridad.** Descargar y restaurar el estado completo para pasar los datos entre local y Vercel.
 - **Tutorial interactivo.** Recorrido guiado por la app con foco por etapas, sin prisa y adaptado a móvil.
 - **Pensado para mayores y niños.** Letra grande, botones amplios, sin scroll horizontal y colores por categoría y estado.
-- **Resumen de negocio real.** Línea de ventas tipo trading, temporalidades de 5 minutos a años, rosco por categoría, tarjetas por producto con su minigráfica y ranking de camareros.
+- **Resumen de negocio real.** Filtros por rango de fechas, presets (hoy, ayer, 7 días, mes actual, mes pasado) y días de la semana; línea de ventas tipo trading con temporalidades automáticas, rosco por categoría, tarjetas por producto con su minigráfica y ranking de camareros.
 
 ## Tecnologías
 
@@ -80,7 +80,7 @@ Abre [http://localhost:3000](http://localhost:3000). La carta inicial se crea so
 | `TPV_USERS` | Usuarios y PINs en JSON. `role` puede ser `admin` (gerencia) o `staff` (sala, barra y cocina). Ejemplo: `{"Topete":{"pin":"1234","role":"admin"},"Diego":{"pin":"2345","role":"staff"}}`. |
 | `TPV_PIN` | Alternativa simple: un único PIN para todo el equipo con rol admin. |
 | `TPV_SECRET` | Secreto largo y aleatorio para firmar la sesión. Obligatorio en producción. |
-| `TPV_AUTH_FROM` | Fecha (YYYY-MM-DD, hora de Madrid) desde la que se activa el PIN. Por defecto `2026-12-03`. |
+| `TPV_AUTH_FROM` | Fecha (YYYY-MM-DD, hora de Madrid) desde la que se activa el PIN. Por defecto `2026-12-05`. |
 
 Sin las variables de Redis, el TPV usa `data/bar-db.json` en local. En Vercel, conecta **Upstash Redis** desde el Marketplace: las variables se inyectan automáticamente. Si despliegas sin Redis, la app queda bloqueada a propósito para no perder datos.
 
@@ -88,7 +88,7 @@ Sin las variables de Redis, el TPV usa `data/bar-db.json` en local. En Vercel, c
 
 Cada persona entra con su nombre y PIN. La sesión dura 12 horas y se guarda en una cookie firmada.
 
-El PIN está desactivado hasta el **3 de diciembre de 2026** (hora de Madrid): hasta entonces la app entra en modo acceso libre y permite elegir camarero sin contraseña. A partir de esa fecha se activa solo. Puedes cambiar la fecha con `TPV_AUTH_FROM`.
+El PIN está desactivado hasta el **5 de diciembre de 2026** (hora de Madrid): hasta entonces la app entra en modo acceso libre y permite elegir camarero sin contraseña. A partir de esa fecha se activa solo. Puedes cambiar la fecha con `TPV_AUTH_FROM`.
 
 - **Staff** (sala, barra y cocina): comandas, cocina, preferencias, habituales y marcar productos agotados.
 - **Gerencia**: además puede descargar o restaurar copias, gestionar mesas, importar WhatsApp y reabrir tickets.

@@ -968,3 +968,35 @@ html,body{max-width:100%}
  .tickets-export{width:100%}
  .menu-actions{grid-area:stock;justify-content:flex-start;min-width:0}
 }
+/* ── Resumen: filtros profesionales ── */
+.stats-toolbar{display:flex;flex-direction:column;gap:10px;padding:14px;border:1px solid var(--divider);border-radius:14px;background:var(--surface);margin-bottom:10px}
+.stats-presets{display:flex;flex-wrap:wrap;gap:6px}
+.stats-presets button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--divider);background:var(--surface-2);color:var(--soft-text);font-size:13px;font-weight:600;transition:.15s}
+.stats-presets button:hover{color:var(--main-text)}
+.stats-presets button.active{background:rgba(119,44,60,.25);border-color:rgba(183,111,126,.6);color:#f6d3d9}
+.stats-range{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.stats-range label{display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:700;letter-spacing:1px;color:var(--soft-text);text-transform:uppercase}
+.stats-range input{min-height:42px;padding:0 10px;border-radius:9px;border:1px solid var(--divider);background:var(--surface-2);color:var(--main-text);font-size:13px}
+.stats-reset{min-height:42px;padding:0 14px;border-radius:9px;border:1px solid var(--divider);background:transparent;color:var(--soft-text);font-size:12.5px;font-weight:700}
+.stats-reset:hover{color:var(--main-text);border-color:rgba(255,255,255,.2)}
+.stats-weekdays{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.stats-weekdays>span{font-size:10px;font-weight:700;letter-spacing:1px;color:var(--soft-text);text-transform:uppercase}
+.stats-weekday-buttons{display:flex;gap:5px}
+.stats-weekday-buttons button{width:38px;height:38px;border-radius:50%;border:1px solid var(--divider);background:var(--surface-2);color:var(--soft-text);font-size:12.5px;font-weight:700;transition:.15s}
+.stats-weekday-buttons button.active{background:rgba(119,44,60,.28);border-color:#b76f7e;color:#f6d3d9}
+.stats-weekdays small{font-size:11.5px;color:var(--soft-text)}
+.stats-active-filter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.stats-active-filter span{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:1px solid var(--divider);background:var(--surface-2);font-size:11.5px;color:var(--soft-text)}
+.stats-active-filter b{color:var(--main-text)}
+.light-mode .stats-toolbar{background:#fff}
+.light-mode .stats-presets button,.light-mode .stats-range input,.light-mode .stats-weekday-buttons button,.light-mode .stats-active-filter span{background:#f7f5f2}
+.light-mode .stats-presets button.active,.light-mode .stats-weekday-buttons button.active{background:#f7e9ec;border-color:#b76f7e;color:#772c3c}
+@media(max-width:760px){
+ .stats-toolbar{padding:12px;gap:9px}
+ .stats-presets button{flex:1 1 auto;min-height:40px;font-size:12.5px}
+ .stats-range{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .stats-range .stats-reset{grid-column:1/-1}
+ .stats-range input{width:100%}
+ .stats-weekday-buttons{flex:1;justify-content:space-between}
+ .stats-weekday-buttons button{width:36px;height:36px}
+}

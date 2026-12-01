@@ -31,9 +31,14 @@ function CategoryIcon({category,size=18}:{category:string;size?:number}){
 const categoryColors:Record<string,string>={'Cafés':'#e6b183','Bebidas':'#a8cbf2','Churros':'#f3d87a','Pitufos':'#a6d8b6','Tostadas':'#f0a89c','Otros':'#c3beb7'}
 const chartPalette=['#8c2f43','#b0435a','#d46a7d','#e79aa8','#f2c6cf','#e3a7b3']
 function sameDay(a:Date,b:Date){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+function isoLocalDay(date:Date){return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`}
+function startOfDay(date:Date){const result=new Date(date);result.setHours(0,0,0,0);return result}
+function addDays(date:Date,days:number){const result=new Date(date);result.setDate(result.getDate()+days);return result}
 type ChartType='Línea'|'Área'|'Barras'
 type Granularity='5 min'|'10 min'|'15 min'|'30 min'|'Hora'|'Día'|'Semana'|'Mes'|'Trimestre'|'Año'
-const granularitiesByPeriod:Record<string,Granularity[]>={'Hoy':['5 min','10 min','15 min','30 min','Hora'],'Últimos 7 días':['30 min','Hora','Día'],'Este mes':['Hora','Día','Semana'],'Histórico completo':['Semana','Mes','Trimestre','Año']}
+const statsPresets=['Hoy','Ayer','Últimos 7 días','Este mes','Mes pasado','Todo'] as const
+function granularitiesForRange(days:number):Granularity[]{if(days<=1)return['5 min','10 min','15 min','30 min','Hora'];if(days<=7)return['Hora','Día','Semana'];if(days<=62)return['Día','Semana','Mes'];if(days<=400)return['Semana','Mes','Trimestre'];return['Mes','Trimestre','Año']}
+const weekdayOptions=[[1,'L','Lunes'],[2,'M','Martes'],[3,'X','Miércoles'],[4,'J','Jueves'],[5,'V','Viernes'],[6,'S','Sábado'],[0,'D','Domingo']] as const
 function DonutChart({parts}:{parts:{name:string;qty:number;color:string}[]}){
  const total=parts.reduce((sum,part)=>sum+part.qty,0)
  const circumference=2*Math.PI*52
@@ -118,9 +123,13 @@ export function TpvApp(){
  const [billing,setBilling]=useState(false)
  const [newTable,setNewTable]=useState('')
  const [authRequired,setAuthRequired]=useState(true)
+ const [statsFrom,setStatsFrom]=useState(()=>isoLocalDay(new Date()))
+ const [statsTo,setStatsTo]=useState(()=>isoLocalDay(new Date()))
+ const [statsWeekdays,setStatsWeekdays]=useState<number[]>([])
+ const [sessionError,setSessionError]=useState(false)
  const isAdmin=session?.role==='admin'
  const refresh=useCallback(async()=>{try{const r=await fetch('/api/state',{cache:'no-store'});if(r.status===401){setSession(null);return}if(r.status===503){const payload=await r.json().catch(()=>null) as {error?:string}|null;setToast(payload?.error??'No se pudo cargar el estado');return}if(!r.ok)return;const next=await r.json() as BarState;setData(old=>old.updatedAt===next.updatedAt?old:next)}catch{}},[])
- useEffect(()=>{let alive=true;fetch('/api/session',{cache:'no-store'}).then(response=>response.json()).then((result:{authenticated?:boolean;authRequired?:boolean;session?:Session|null})=>{if(!alive)return;setAuthRequired(result?.authRequired!==false);setSession(result?.authenticated&&result.session?result.session:null)}).catch(()=>{if(alive)setSession(null)});return()=>{alive=false}},[])
+ useEffect(()=>{let alive=true;setSessionError(false);fetch('/api/session',{cache:'no-store'}).then(response=>response.json()).then((result:{authenticated?:boolean;authRequired?:boolean;session?:Session|null})=>{if(!alive)return;setAuthRequired(result?.authRequired!==false);setSession(result?.authenticated&&result.session?result.session:null)}).catch(()=>{if(alive)setSessionError(true)});return()=>{alive=false}},[])
  useEffect(()=>{if(!session)return;void refresh();const id=setInterval(()=>void refresh(),2000);return()=>clearInterval(id)},[session,refresh])
  useEffect(()=>{if(session?.name&&session.name!=='Equipo')setWaiter(session.name)},[session])
  useEffect(()=>{if('serviceWorker' in navigator)void navigator.serviceWorker.register('/sw.js').catch(()=>{})},[])
@@ -279,8 +288,10 @@ export function TpvApp(){
  const confirmImport=async()=>{try{await send('/api/import-whatsapp','POST',{orders:imported.map(({rawWaiter,confidence,note,sourceMessage,...order})=>order),products:[],mode:importMode});setImportStep(3);flash(importMode==='favorites'?'Habituales importados':'Historial importado')}catch{flash('No se pudo importar')}}
  const total=(items:OrderItem[])=>items.reduce((sum,i)=>sum+i.price*i.quantity,0)
  const groupedCart=cart.reduce<Record<string,OrderItem[]>>((acc,item)=>{const cat=data.products.find(p=>p.id===item.productId)?.category??'Bebidas';const group=['Pitufos','Churros','Tostadas'].includes(cat)?'Plancha y desayunos':'Cafetería y bebidas';(acc[group]??=[]).push(item);return acc},{})
- const statsPeriodStart=(()=>{const start=new Date();start.setHours(0,0,0,0);if(statsPeriod==='Últimos 7 días')start.setDate(start.getDate()-6);if(statsPeriod==='Este mes')start.setDate(1);if(statsPeriod==='Histórico completo')return new Date(0);return start})()
- const statsOrders=data.history.filter(order=>!order.voided&&new Date(order.createdAt).getTime()>=statsPeriodStart.getTime())
+ const statsDayCount=(()=>{if(!statsFrom||!statsTo)return 9999;const from=new Date(`${statsFrom}T00:00:00`);const to=new Date(`${statsTo}T00:00:00`);return Math.max(1,Math.round((to.getTime()-from.getTime())/86_400_000)+1)})()
+ const statsGranularityOptions=granularitiesForRange(statsDayCount)
+ const statsOrders=data.history.filter(order=>{if(order.voided)return false;const date=new Date(order.closedAt??order.createdAt);if(Number.isNaN(date.getTime()))return false;const day=isoLocalDay(date);if(statsFrom&&day<statsFrom)return false;if(statsTo&&day>statsTo)return false;if(statsWeekdays.length&&!statsWeekdays.includes(date.getDay()))return false;return true})
+ const statsRangeLabel=(()=>{const format=(iso:string)=>new Date(`${iso}T00:00:00`).toLocaleDateString('es-ES',{day:'2-digit',month:'short',year:'numeric'});if(statsFrom&&statsTo)return `${format(statsFrom)} → ${format(statsTo)}`;if(statsFrom)return `Desde ${format(statsFrom)}`;if(statsTo)return `Hasta ${format(statsTo)}`;return 'Histórico completo'})()
  const revenue=statsOrders.reduce((sum,order)=>sum+total(order.items),0)
  const avg=statsOrders.length?revenue/statsOrders.length:0
  const productStats=(()=>{const map=new Map<string,{name:string;category:string;qty:number;revenue:number;hours:Record<number,number>}>();for(const order of statsOrders){const hour=new Date(order.createdAt).getHours();for(const item of order.items){const category=data.products.find(product=>product.id===item.productId)?.category??'Otros';const entry=map.get(item.name)??{name:item.name,category,qty:0,revenue:0,hours:{}};entry.qty+=item.quantity;entry.revenue+=item.price*item.quantity;entry.hours[hour]=(entry.hours[hour]??0)+item.quantity;map.set(item.name,entry)}}return [...map.values()].map(entry=>{const best=Object.entries(entry.hours).sort((a,b)=>b[1]-a[1])[0];return{...entry,bestHour:best?Number(best[0]):null}}).sort((a,b)=>b.qty-a.qty)})()
@@ -290,58 +301,84 @@ export function TpvApp(){
  const waiterStats=(()=>{const map=new Map<string,{orders:number;revenue:number}>();for(const order of statsOrders){const entry=map.get(order.waiter)??{orders:0,revenue:0};entry.orders+=1;entry.revenue+=total(order.items);map.set(order.waiter,entry)}return [...map.entries()].map(([name,value])=>({name,...value})).sort((a,b)=>b.revenue-a.revenue)})()
  const chartData=(()=>{
   const sum=(list:Order[])=>list.reduce((value,order)=>value+total(order.items),0)
-  const firstOrderTime=statsOrders.length?Math.min(...statsOrders.map(order=>new Date(order.createdAt).getTime())):Date.now()
-  const rangeStart=statsPeriod==='Histórico completo'?new Date(firstOrderTime):statsPeriodStart
+  const sortedOrders=[...statsOrders].sort((a,b)=>new Date(a.closedAt??a.createdAt).getTime()-new Date(b.closedAt??b.createdAt).getTime())
+  const firstTime=sortedOrders.length?new Date(sortedOrders[0].closedAt??sortedOrders[0].createdAt):new Date()
+  const lastTime=sortedOrders.length?new Date(sortedOrders[sortedOrders.length-1].closedAt??sortedOrders[sortedOrders.length-1].createdAt):new Date()
+  const rangeStart=statsFrom?new Date(`${statsFrom}T00:00:00`):firstTime
+  const rangeEnd=statsTo?new Date(`${statsTo}T23:59:59`):lastTime
   const minuteStep=statsGranularity==='5 min'?5:statsGranularity==='10 min'?10:statsGranularity==='15 min'?15:statsGranularity==='30 min'?30:0
   if(minuteStep){
-   return Array.from({length:Math.floor((24*60-7*60)/minuteStep)},(_,i)=>7*60+i*minuteStep).map(from=>{const hour=Math.floor(from/60);const minute=from%60;return{label:`${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`,value:sum(statsOrders.filter(order=>{const date=new Date(order.createdAt);const minutes=date.getHours()*60+date.getMinutes();return minutes>=from&&minutes<from+minuteStep}))}})
+   return Array.from({length:Math.floor((24*60-7*60)/minuteStep)},(_,i)=>7*60+i*minuteStep).map(from=>{const hour=Math.floor(from/60);const minute=from%60;return{label:`${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`,value:sum(statsOrders.filter(order=>{const date=new Date(order.closedAt??order.createdAt);const minutes=date.getHours()*60+date.getMinutes();return minutes>=from&&minutes<from+minuteStep}))}})
   }
   if(statsGranularity==='Hora'){
-   return Array.from({length:17},(_,i)=>i+7).map(hour=>({label:`${hour}h`,value:sum(statsOrders.filter(order=>new Date(order.createdAt).getHours()===hour))}))
+   return Array.from({length:17},(_,i)=>i+7).map(hour=>({label:`${hour}h`,value:sum(statsOrders.filter(order=>new Date(order.closedAt??order.createdAt).getHours()===hour))}))
   }
   if(statsGranularity==='Día'){
-   const end=new Date();end.setHours(0,0,0,0)
-   const start=new Date(rangeStart);start.setHours(0,0,0,0)
-   const days=Math.max(1,Math.min(31,Math.round((end.getTime()-start.getTime())/86_400_000)+1))
-   return Array.from({length:days},(_,i)=>{const day=new Date(end);day.setDate(end.getDate()-(days-1-i));return{label:`${day.getDate()}/${day.getMonth()+1}`,value:sum(statsOrders.filter(order=>sameDay(new Date(order.createdAt),day)))}})
+   const days:Date[]=[]
+   let cursor=startOfDay(rangeStart)
+   const last=startOfDay(rangeEnd)
+   while(cursor<=last&&days.length<370){days.push(new Date(cursor));cursor=addDays(cursor,1)}
+   if(!days.length)days.push(startOfDay(lastTime))
+   return days.map(day=>({label:`${day.getDate()}/${day.getMonth()+1}`,value:sum(statsOrders.filter(order=>sameDay(new Date(order.closedAt??order.createdAt),day)))}))
   }
   if(statsGranularity==='Semana'){
-   const monday=(date:Date)=>{const result=new Date(date);const offset=(result.getDay()+6)%7;result.setDate(result.getDate()-offset);result.setHours(0,0,0,0);return result}
-   const lastWeek=monday(new Date())
-   let week=monday(rangeStart)
+   const monday=(date:Date)=>{const result=startOfDay(date);const offset=(result.getDay()+6)%7;return addDays(result,-offset)}
+   const firstWeek=monday(rangeStart)
+   const lastWeek=monday(rangeEnd)
    const weeks:Date[]=[]
-   while(week<=lastWeek&&weeks.length<26){weeks.push(new Date(week));week=new Date(week.getTime()+7*86_400_000)}
+   let cursor=firstWeek
+   while(cursor<=lastWeek&&weeks.length<80){weeks.push(new Date(cursor));cursor=addDays(cursor,7)}
    if(!weeks.length)weeks.push(lastWeek)
-   return weeks.map(weekStart=>{const weekEnd=new Date(weekStart.getTime()+7*86_400_000);return{label:`${weekStart.getDate()}/${weekStart.getMonth()+1}`,value:sum(statsOrders.filter(order=>{const date=new Date(order.createdAt);return date>=weekStart&&date<weekEnd}))}})
+   return weeks.map(weekStart=>{const weekEnd=addDays(weekStart,7);return{label:`${weekStart.getDate()}/${weekStart.getMonth()+1}`,value:sum(statsOrders.filter(order=>{const date=new Date(order.closedAt??order.createdAt);return date>=weekStart&&date<weekEnd}))}})
   }
   if(statsGranularity==='Trimestre'){
    const quarterStart=(date:Date)=>new Date(date.getFullYear(),Math.floor(date.getMonth()/3)*3,1)
-   const lastQuarter=quarterStart(new Date())
-   let quarter=quarterStart(rangeStart)
+   const firstQuarter=quarterStart(rangeStart)
+   const lastQuarter=quarterStart(rangeEnd)
    const quarters:Date[]=[]
-   while(quarter<=lastQuarter&&quarters.length<12){quarters.push(new Date(quarter));quarter=new Date(quarter.getFullYear(),quarter.getMonth()+3,1)}
+   let cursor=firstQuarter
+   while(cursor<=lastQuarter&&quarters.length<40){quarters.push(new Date(cursor));cursor=new Date(cursor.getFullYear(),cursor.getMonth()+3,1)}
    if(!quarters.length)quarters.push(lastQuarter)
-   return quarters.map(start=>{const end=new Date(start.getFullYear(),start.getMonth()+3,1);return{label:`T${Math.floor(start.getMonth()/3)+1} ${String(start.getFullYear()).slice(2)}`,value:sum(statsOrders.filter(order=>{const date=new Date(order.createdAt);return date>=start&&date<end}))}})
+   return quarters.map(start=>{const end=new Date(start.getFullYear(),start.getMonth()+3,1);return{label:`T${Math.floor(start.getMonth()/3)+1} ${String(start.getFullYear()).slice(2)}`,value:sum(statsOrders.filter(order=>{const date=new Date(order.closedAt??order.createdAt);return date>=start&&date<end}))}})
   }
   if(statsGranularity==='Año'){
-   const yearStart=(date:Date)=>new Date(date.getFullYear(),0,1)
-   const lastYear=yearStart(new Date())
-   let year=yearStart(rangeStart)
+   const firstYear=new Date(rangeStart.getFullYear(),0,1)
+   const lastYear=new Date(rangeEnd.getFullYear(),0,1)
    const years:Date[]=[]
-   while(year<=lastYear&&years.length<10){years.push(new Date(year));year=new Date(year.getFullYear()+1,0,1)}
+   let cursor=firstYear
+   while(cursor<=lastYear&&years.length<20){years.push(new Date(cursor));cursor=new Date(cursor.getFullYear()+1,0,1)}
    if(!years.length)years.push(lastYear)
-   return years.map(start=>{const end=new Date(start.getFullYear()+1,0,1);return{label:`${start.getFullYear()}`,value:sum(statsOrders.filter(order=>{const date=new Date(order.createdAt);return date>=start&&date<end}))}})
+   return years.map(start=>{const end=new Date(start.getFullYear()+1,0,1);return{label:`${start.getFullYear()}`,value:sum(statsOrders.filter(order=>{const date=new Date(order.closedAt??order.createdAt);return date>=start&&date<end}))}})
   }
   const monthStart=(date:Date)=>new Date(date.getFullYear(),date.getMonth(),1)
-  const lastMonth=monthStart(new Date())
-  let month=monthStart(rangeStart)
+  const firstMonth=monthStart(rangeStart)
+  const lastMonth=monthStart(rangeEnd)
   const months:Date[]=[]
-  while(month<=lastMonth&&months.length<36){months.push(new Date(month));month=new Date(month.getFullYear(),month.getMonth()+1,1)}
+  let cursor=firstMonth
+  while(cursor<=lastMonth&&months.length<60){months.push(new Date(cursor));cursor=new Date(cursor.getFullYear(),cursor.getMonth()+1,1)}
   if(!months.length)months.push(lastMonth)
-  return months.map(start=>{const end=new Date(start.getFullYear(),start.getMonth()+1,1);return{label:`${start.getMonth()+1}/${String(start.getFullYear()).slice(2)}`,value:sum(statsOrders.filter(order=>{const date=new Date(order.createdAt);return date>=start&&date<end}))}})
+  return months.map(start=>{const end=new Date(start.getFullYear(),start.getMonth()+1,1);return{label:`${start.getMonth()+1}/${String(start.getFullYear()).slice(2)}`,value:sum(statsOrders.filter(order=>{const date=new Date(order.closedAt??order.createdAt);return date>=start&&date<end}))}})
  })()
- const changeStatsPeriod=(period:string)=>{setStatsPeriod(period);const options=granularitiesByPeriod[period]??['Hora'];if(!options.includes(statsGranularity))setStatsGranularity(options[0])}
- if(session===undefined)return <main className="login-shell"><div className="login-card"><span className="brand-mark">Q</span><p className="login-note">Comprobando sesión…</p></div></main>
+ const applyStatsPreset=(preset:string)=>{
+  const today=startOfDay(new Date())
+  let from=isoLocalDay(today)
+  let to=isoLocalDay(today)
+  if(preset==='Ayer'){const yesterday=addDays(today,-1);from=isoLocalDay(yesterday);to=from}
+  else if(preset==='Últimos 7 días'){from=isoLocalDay(addDays(today,-6))}
+  else if(preset==='Este mes'){from=isoLocalDay(new Date(today.getFullYear(),today.getMonth(),1))}
+  else if(preset==='Mes pasado'){from=isoLocalDay(new Date(today.getFullYear(),today.getMonth()-1,1));to=isoLocalDay(new Date(today.getFullYear(),today.getMonth(),0))}
+  else if(preset==='Todo'){from='';to=''}
+  setStatsPeriod(preset);setStatsFrom(from);setStatsTo(to)
+  const days=from&&to?Math.max(1,Math.round((new Date(`${to}T00:00:00`).getTime()-new Date(`${from}T00:00:00`).getTime())/86_400_000)+1):9999
+  const options=granularitiesForRange(days)
+  if(!options.includes(statsGranularity))setStatsGranularity(options[0])
+ }
+ const syncStatsGranularity=(from:string,to:string)=>{const days=from&&to?Math.max(1,Math.round((new Date(`${to}T00:00:00`).getTime()-new Date(`${from}T00:00:00`).getTime())/86_400_000)+1):9999;const options=granularitiesForRange(days);if(!options.includes(statsGranularity))setStatsGranularity(options[0])}
+ const changeStatsFrom=(value:string)=>{const from=value;const to=statsTo&&from>statsTo?from:statsTo;setStatsPeriod('Personalizado');setStatsFrom(from);setStatsTo(to);syncStatsGranularity(from,to)}
+ const changeStatsTo=(value:string)=>{const to=value;const from=statsFrom&&to<statsFrom?to:statsFrom;setStatsPeriod('Personalizado');setStatsFrom(from);setStatsTo(to);syncStatsGranularity(from,to)}
+ const toggleStatsWeekday=(day:number)=>setStatsWeekdays(current=>current.includes(day)?current.filter(value=>value!==day):[...current,day])
+ const resetStatsFilter=()=>{const today=isoLocalDay(new Date());setStatsPeriod('Hoy');setStatsFrom(today);setStatsTo(today);setStatsWeekdays([]);setStatsGranularity('Hora')}
+ if(session===undefined)return <main className="login-shell"><div className="login-card"><span className="brand-mark">Q</span><p className="login-note">{sessionError?'No se pudo comprobar la sesión. Revisa la conexión.':'Comprobando sesión…'}</p>{sessionError&&<button className="login-submit" onClick={()=>window.location.reload()}>Reintentar</button>}</div></main>
  if(session===null)return <LoginScreen onSuccess={next=>setSession({...next,exp:Date.now()})}/>
  return <main className={`tpv-shell ${dark?'dark-mode':'light-mode'} ${view==='Barra y cocina'?'kitchen-view':''}`}>
   <aside className="sidebar"><a className="brand" href="#inicio"><span className="brand-mark">Q</span><span><strong>EL QUITE</strong><small>DEL CALVARIO</small></span></a><div className="sidebar-label">OPERATIVA</div><nav>{views.map((v,i)=>{const Icon=icons[i];return <button key={v} className={`nav-item ${view===v?'active':''}`} onClick={()=>setView(v)}><Icon size={18}/><span>{viewLabels[v]}</span>{v==='Barra y cocina'&&data.orders.filter(order=>!order.served).length>0&&<b className="nav-count">{data.orders.filter(order=>!order.served).length}</b>}</button>})}</nav><div className="sidebar-tools" data-tour="mas-escritorio"><button className="tools-trigger" aria-expanded={toolsOpen} onClick={()=>setToolsOpen(!toolsOpen)}><Settings2 size={17}/><span>Datos y ajustes</span><ChevronDown size={14}/></button>{toolsOpen&&<><div className="sidebar-waiter"><span>{authRequired?'Sesión':'Camarero'}</span>{authRequired?<b>{session.name}</b>:<select aria-label="Camarero" value={waiter} onChange={event=>setWaiter(event.target.value)}>{['Topete','Diego','Rosi','M'].map(name=><option key={name}>{name}</option>)}</select>}</div>{isAdmin&&<><button className="nav-item import-nav" onClick={()=>void exportBackup()}><Download size={17}/><span>Descargar copia</span></button><label className="nav-item import-nav backup-label"><Upload size={17}/><span>{restoring?'Restaurando…':'Restaurar copia'}</span><input type="file" accept="application/json,.json" onChange={event=>{const file=event.target.files?.[0];if(file)void importBackup(file);event.target.value=''}}/></label><button className={`nav-item import-nav ${view==='Importar WhatsApp'?'active':''}`} onClick={()=>{setView('Importar WhatsApp');setToolsOpen(false)}}><FileUp size={17}/><span>Importar WhatsApp</span></button></>}</>}</div><div className="sidebar-bottom"><div className="service-status"><span className="status-dot"/> Guardado automático</div><button className="appearance" onClick={()=>setDark(!dark)}>{dark?<Sun size={17}/>:<Moon size={17}/>}<span>{dark?'Modo claro':'Modo oscuro'}</span></button><div className="profile"><span className="profile-avatar">{(authRequired?session.name:waiter).slice(0,1)}</span><span><b>{authRequired?session.name:waiter}</b><small>{authRequired?(isAdmin?'Gerencia':'Equipo de sala'):'Acceso libre'}</small></span>{authRequired&&<button className="profile-logout" onClick={()=>void logout()} aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={16}/></button>}</div></div></aside>
@@ -359,7 +396,13 @@ export function TpvApp(){
    {view==='Carta'&&<><div className="page-heading compact-heading"><div><span className="eyebrow wine-text">PRODUCTOS E INGREDIENTES</span><h2>La carta</h2><p>Disponibilidad al momento para todo el equipo.</p></div><button className="secondary-button" onClick={()=>{const name=window.prompt('Nombre del producto');if(!name)return;const price=Number(window.prompt('Precio en euros','2.00')||0);const product={id:cleanId(name),name,category:'Pitufos',price,available:true};void send('/api/menu','PATCH',product).then(()=>flash('Producto añadido')).catch(()=>flash('No se pudo añadir'))}}><Plus size={16}/> Añadir producto</button></div><div className="menu-summary"><span><b>{data.products.filter(p=>!hiddenComandaProducts.includes(p.name.toLowerCase())).length}</b> productos en carta</span><span><i className="status-dot"/> {data.products.filter(p=>p.available&&!hiddenComandaProducts.includes(p.name.toLowerCase())).length} disponibles</span><label className="search-box"><Search size={16}/><input aria-label="Filtrar productos" placeholder="Filtrar carta" value={search} onChange={e=>setSearch(e.target.value)}/></label></div><div className="menu-table" data-tour="carta"><div className="menu-row menu-head"><span>PRODUCTO</span><span>CATEGORÍA</span><span>PRECIO</span><span>DISPONIBLE</span></div>{data.products.filter(p=>!hiddenComandaProducts.includes(p.name.toLowerCase())&&p.name.toLowerCase().includes(search.toLowerCase())).map(p=><div className="menu-row" key={p.id}><span className="menu-product"><i><CategoryIcon category={p.category} size={17}/></i><b>{p.name}</b></span><span className="category-tag">{p.category}</span><b>{money(p.price)}</b><span className="menu-actions"><button className={`stock-toggle ${p.available?'in-stock':'out-stock'}`} aria-label={`${p.available?'Marcar agotado':'Marcar disponible'}: ${p.name}`} onClick={()=>void toggleAvailable(p)}><i/>{p.available?'Disponible':'Agotado'}</button>{isAdmin&&<button className="tax-toggle" onClick={()=>void toggleTax(p)} title="Cambiar IVA">IVA {Math.round((p.taxRate??0.1)*100)}%</button>}{isAdmin&&<button className={`stock-count ${typeof p.stock==='number'&&p.stock<=5?'low':''}`} onClick={()=>void setStock(p)} title="Cambiar stock">{typeof p.stock==='number'?`${p.stock} ud`:'Stock'}</button>}</span></div>)}</div><div className="regular-manager"><div className="regular-manager-head"><div><span className="eyebrow">CLIENTES HABITUALES</span><h3>Los de siempre</h3></div><button className="secondary-button" onClick={()=>{setView('Sala / TPV');setZone('Habituales');setManageFavorites(true)}}><Pencil size={16}/> Editar</button></div><div className="regular-showcase"><div className="regular-spotlight">{rankedFavorites.slice(0,3).map((f,i)=><button className="regular-hero" key={f.name} onClick={()=>flash(`${f.name}: ${f.usual.join(', ')||'sin pedido guardado'}`)}><span className="rh-rank">{String(i+1).padStart(2,'0')}</span><strong>{f.name}</strong><small>{f.usual.length} favoritos{favoriteOrders[f.name]?` · ${favoriteOrders[f.name]} pedidos`:''}</small></button>)}</div><div className={`regular-chip-cloud ${regularExpanded?'is-expanded':''}`}>{(regularExpanded?rankedFavorites.slice(3):rankedFavorites.slice(3,25)).map((f,i)=><button className={`regular-chip ${i<6?'regular-chip-medium':'regular-chip-small'}`} key={f.name} onClick={()=>flash(`${f.name}: ${f.usual.join(', ')||'sin pedido guardado'}`)}>{f.name}<small>{f.usual.length}</small></button>)}<button className="add-chip" onClick={()=>{const n=window.prompt('Nombre o mote');if(n)void createFavorite(n)}}><Plus size={15}/> Nuevo habitual</button></div>{rankedFavorites.length>25&&<button className="regular-more" onClick={()=>setRegularExpanded(v=>!v)}>{regularExpanded?'Ver menos':`Ver los ${rankedFavorites.length} habituales`}</button>}</div></div>{isAdmin&&<div className="table-admin"><div className="table-admin-head"><div><span className="eyebrow">MESAS Y ZONAS</span><b>Gestión de mesas</b></div><span className="regular-count">{data.locations.length} mesas</span></div><div className="table-admin-chips">{data.locations.map(loc=><span key={loc} className="table-admin-chip">{loc}<button aria-label={`Eliminar ${loc}`} onClick={()=>void removeTable(loc)}><X size={12}/></button></span>)}</div><form className="table-admin-add" onSubmit={event=>{event.preventDefault();void addTable()}}><input aria-label="Nueva mesa" placeholder="S3, T11, B7…" value={newTable} onChange={event=>setNewTable(event.target.value)}/><button type="submit"><Plus size={15}/> Añadir</button></form><small>Usa S (salón), T (terraza) o B (barra) para que la mesa aparezca en su zona.</small></div>}</>}
    {view==='Tickets'&&<TicketHistory history={data.history} onReopen={isAdmin?order=>void reopenOrder(order):undefined}/>}
      {view==='Estadísticas'&&<>
-    <div className="page-heading compact-heading"><div><span className="eyebrow wine-text">RESUMEN DEL NEGOCIO</span><h2>Resumen</h2><p>Ventas, productos y equipo del periodo elegido.</p></div><select className="period-select" aria-label="Periodo estadístico" value={statsPeriod} onChange={e=>changeStatsPeriod(e.target.value)}>{['Hoy','Últimos 7 días','Este mes','Histórico completo'].map(option=><option key={option}>{option}</option>)}</select></div>
+    <div className="page-heading compact-heading"><div><span className="eyebrow wine-text">RESUMEN DEL NEGOCIO</span><h2>Resumen</h2><p>Ventas, productos y equipo del periodo elegido.</p></div></div>
+    <div className="stats-toolbar">
+     <div className="stats-presets">{statsPresets.map(preset=><button key={preset} className={statsPeriod===preset?'active':''} onClick={()=>applyStatsPreset(preset)}>{preset}</button>)}</div>
+     <div className="stats-range"><label><span>Desde</span><input type="date" aria-label="Fecha desde" value={statsFrom} max={isoLocalDay(new Date())} onChange={event=>changeStatsFrom(event.target.value)}/></label><label><span>Hasta</span><input type="date" aria-label="Fecha hasta" value={statsTo} max={isoLocalDay(new Date())} onChange={event=>changeStatsTo(event.target.value)}/></label><button className="stats-reset" onClick={resetStatsFilter}>Limpiar</button></div>
+     <div className="stats-weekdays"><span>Días de la semana</span><div className="stats-weekday-buttons">{weekdayOptions.map(([day,short,long])=><button key={day} title={long} aria-label={long} className={statsWeekdays.includes(day)?'active':''} onClick={()=>toggleStatsWeekday(day)}>{short}</button>)}</div><small>{statsWeekdays.length?`Solo ${statsWeekdays.length} día${statsWeekdays.length===1?'':'s'}`:'Todos los días'}</small></div>
+    </div>
+    <div className="stats-active-filter"><span><b>{statsOrders.length}</b> tickets · {money(revenue)}</span><span>{statsRangeLabel}</span><span>{statsPeriod==='Personalizado'?'Filtro personalizado':statsPeriod}</span>{statsWeekdays.length>0&&<span>{weekdayOptions.filter(([day])=>statsWeekdays.includes(day)).map(([,short])=>short).join(' · ')}</span>}</div>
     <div className="stats-grid" data-tour="resumen">
      <article className="stat-card"><span>Facturación</span><CircleDollarSign/><strong>{money(revenue)}</strong><small>Comandas cerradas</small></article>
      <article className="stat-card"><span>Ticket medio</span><BarChart3/><strong>{money(avg)}</strong><small>Por comanda</small></article>
@@ -367,7 +410,7 @@ export function TpvApp(){
      <article className="stat-card"><span>Unidades vendidas</span><Activity/><strong>{totalUnits}</strong><small>Productos y bebidas</small></article>
     </div>
     <section className="analytics-card sales-card">
-      <div className="analytics-title"><div><span className="eyebrow">EVOLUCIÓN</span><h3>Ventas del periodo</h3></div><div className="sales-tools"><div className="chart-options" role="group" aria-label="Tipo de gráfica">{(['Línea','Área','Barras'] as ChartType[]).map(option=><button key={option} className={chartType===option?'active':''} onClick={()=>setChartType(option)}>{option}</button>)}</div><div className="chart-options" role="group" aria-label="Temporalidad">{(granularitiesByPeriod[statsPeriod]??['Hora']).map(option=><button key={option} className={statsGranularity===option?'active':''} onClick={()=>setStatsGranularity(option)}>{option}</button>)}</div></div></div>
+      <div className="analytics-title"><div><span className="eyebrow">EVOLUCIÓN</span><h3>Ventas del periodo</h3></div><div className="sales-tools"><div className="chart-options" role="group" aria-label="Tipo de gráfica">{(['Línea','Área','Barras'] as ChartType[]).map(option=><button key={option} className={chartType===option?'active':''} onClick={()=>setChartType(option)}>{option}</button>)}</div><div className="chart-options" role="group" aria-label="Temporalidad">{(statsGranularityOptions).map(option=><button key={option} className={statsGranularity===option?'active':''} onClick={()=>setStatsGranularity(option)}>{option}</button>)}</div></div></div>
        <SalesChart data={chartData} type={chartType} unit={statsGranularity.toLowerCase()} dark={dark}/>
      </section>
     <div className="analytics-grid">
