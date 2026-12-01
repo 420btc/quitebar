@@ -5,7 +5,8 @@ export type Product = { id: string; name: string; category: string; price: numbe
 export type OrderItem = { id: string; productId: string; name: string; quantity: number; price: number; modifiers: string[]; note?: string; ready?: boolean }
 export type Order = { id: string; location: string; zone: string; waiter: string; createdAt: string; readyAt?: string; servedAt?: string; served?: boolean; status: 'active' | 'ready' | 'bill'; items: OrderItem[] }
 export type Favorite = { name: string; usual: string[] }
-export type BarState = { updatedAt: string; products: Product[]; locations: string[]; favorites: Favorite[]; orders: Order[]; history: Order[] }
+export type WaiterPrefs = { zoneOrder: string[]; categoryOrder: string[]; extras: boolean; ticketFirst: boolean }
+export type BarState = { updatedAt: string; products: Product[]; locations: string[]; favorites: Favorite[]; orders: Order[]; history: Order[]; prefs?: Record<string, WaiterPrefs> }
 
 const filePath = path.join(process.cwd(), 'data', 'bar-db.json')
 const redisUrl = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL
@@ -31,7 +32,7 @@ const menuSeed: Array<[string, string, number]> = [
 ]
 const locations = [...Array.from({length:10},(_,i)=>`S${i+1}`),...Array.from({length:10},(_,i)=>`T${i+1}`),'Terraza General',...Array.from({length:6},(_,i)=>`B${i+1}`),'Barra']
 export function seedState(): BarState {
-  return {updatedAt:new Date().toISOString(),products:menuSeed.map(([name,category,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name,category,price,available:true})),locations,favorites:[{name:'Cantaora',usual:['Mitad','Pitufo pollo']},{name:'Prada',usual:['Café con leche','Tostada']},{name:'Malaguitas',usual:['Sombra','Ración de churros']}],orders:[],history:[]}
+  return {updatedAt:new Date().toISOString(),products:menuSeed.map(([name,category,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name,category,price,available:true})),locations,favorites:[{name:'Cantaora',usual:['Mitad','Pitufo pollo']},{name:'Prada',usual:['Café con leche','Tostada']},{name:'Malaguitas',usual:['Sombra','Ración de churros']}],orders:[],history:[],prefs:{}}
 }
 let writeQueue = Promise.resolve()
 async function loadState(): Promise<BarState | null> {

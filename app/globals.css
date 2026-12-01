@@ -167,23 +167,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .table-card.chosen{outline:3px solid #dd97a4;outline-offset:1px}
 .category-tabs button{display:flex;align-items:center;gap:2px;font-weight:600}
 .cat-dot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:8px;flex:none;background:#8a8782}
-.dot-todo{background:linear-gradient(135deg,#c98a5b,#6fa3d8,#7baf8a)}
-.dot-cafes{background:#c98a5b}
-.dot-bebidas{background:#6fa3d8}
-.dot-churros{background:#d5a762}
-.dot-pitufos{background:#7baf8a}
-.dot-tostadas{background:#d08a5a}
+.dot-todo{background:linear-gradient(135deg,#a05a2c,#4f8fd6,#e0b52e,#55a56f,#d95f4c)}
+.dot-cafes{background:#a05a2c}
+.dot-bebidas{background:#4f8fd6}
+.dot-churros{background:#e0b52e}
+.dot-pitufos{background:#55a56f}
+.dot-tostadas{background:#d95f4c}
 .product-card{border-left:6px solid transparent}
-.product-card.cat-cafes{border-left-color:#c98a5b}
-.product-card.cat-bebidas{border-left-color:#6fa3d8}
-.product-card.cat-churros{border-left-color:#d5a762}
-.product-card.cat-pitufos{border-left-color:#7baf8a}
-.product-card.cat-tostadas{border-left-color:#d08a5a}
-.cat-cafes .product-icon{background:rgba(201,138,91,.22);color:#e8b183}
-.cat-bebidas .product-icon{background:rgba(111,163,216,.22);color:#a3c8ee}
-.cat-churros .product-icon{background:rgba(213,167,98,.22);color:#efc98c}
-.cat-pitufos .product-icon{background:rgba(123,175,138,.22);color:#a9d6b8}
-.cat-tostadas .product-icon{background:rgba(208,138,90,.22);color:#ecb28d}
+.product-card.cat-cafes{border-left-color:#a05a2c}
+.product-card.cat-bebidas{border-left-color:#4f8fd6}
+.product-card.cat-churros{border-left-color:#e0b52e}
+.product-card.cat-pitufos{border-left-color:#55a56f}
+.product-card.cat-tostadas{border-left-color:#d95f4c}
+.cat-cafes .product-icon{background:rgba(160,90,44,.24);color:#e6b183}
+.cat-bebidas .product-icon{background:rgba(79,143,214,.24);color:#a8cbf2}
+.cat-churros .product-icon{background:rgba(224,181,46,.26);color:#f3d87a}
+.cat-pitufos .product-icon{background:rgba(85,165,111,.24);color:#a6d8b6}
+.cat-tostadas .product-icon{background:rgba(217,95,76,.24);color:#f0a89c}
+.category-tabs button.cat-cafes.active{color:#e6b183;background:rgba(160,90,44,.22)}
+.category-tabs button.cat-bebidas.active{color:#a8cbf2;background:rgba(79,143,214,.22)}
+.category-tabs button.cat-churros.active{color:#f3d87a;background:rgba(224,181,46,.22)}
+.category-tabs button.cat-pitufos.active{color:#a6d8b6;background:rgba(85,165,111,.22)}
+.category-tabs button.cat-tostadas.active{color:#f0a89c;background:rgba(217,95,76,.22)}
+.category-tabs button.cat-todo.active{color:#f3cdd4;background:rgba(119,44,60,.2)}
 .send-order{background:#3f7a55}
 .send-order:hover{background:#4c8f65}
 .qty-control button:first-child{color:#f2ada6;border-color:rgba(221,113,123,.45);background:rgba(153,48,59,.2)}
@@ -195,9 +201,42 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .light-mode .zone-tabs button:nth-child(2) svg{color:#3f7f55}
 .light-mode .zone-tabs button:nth-child(3) svg{color:#2f6ba6}
 .light-mode .zone-tabs button:nth-child(4) svg{color:#a34c60}
-.light-mode .cat-cafes .product-icon{color:#a5602d}
+.light-mode .cat-cafes .product-icon{color:#8a4a20}
 .light-mode .cat-bebidas .product-icon{color:#2f6ba6}
-.light-mode .cat-churros .product-icon{color:#96671c}
-.light-mode .cat-pitufos .product-icon{color:#3d7b52}
-.light-mode .cat-tostadas .product-icon{color:#a2562a}
+.light-mode .cat-churros .product-icon{color:#8a6a10}
+.light-mode .cat-pitufos .product-icon{color:#337a4a}
+.light-mode .cat-tostadas .product-icon{color:#a83a2c}
+.light-mode .category-tabs button.cat-cafes.active{color:#8a4a20}
+.light-mode .category-tabs button.cat-bebidas.active{color:#2f6ba6}
+.light-mode .category-tabs button.cat-churros.active{color:#8a6a10}
+.light-mode .category-tabs button.cat-pitufos.active{color:#337a4a}
+.light-mode .category-tabs button.cat-tostadas.active{color:#a83a2c}
 .light-mode .table-card small{color:#5b5550}
+/* ── Ajustes por camarero ── */
+.panel-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.settings-button{display:flex;align-items:center;gap:8px;min-height:54px;padding:0 16px;border:1px solid var(--divider);border-radius:9px;background:var(--surface-2);color:var(--main-text);font-size:16px;font-weight:600}
+.settings-button:hover{border-color:rgba(183,111,126,.55)}
+.settings-button.active{background:rgba(119,44,60,.24);border-color:rgba(183,111,126,.6);color:#f3cdd4}
+.prefs-panel{margin:14px 0 6px;padding:16px;border:1px solid rgba(183,111,126,.35);border-radius:12px;background:var(--surface-2)}
+.prefs-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.prefs-head b{display:block;margin-top:5px;font:20px Georgia,serif;color:var(--main-text)}
+.prefs-actions{display:flex;gap:8px;flex-wrap:wrap}
+.prefs-actions button{min-height:44px;padding:0 14px;border:1px solid var(--divider);border-radius:8px;background:var(--surface);color:var(--main-text);font-size:14px;font-weight:600}
+.prefs-actions .prefs-done{background:#3f7a55;border-color:#3f7a55;color:#fff}
+.prefs-panel>p{margin:10px 0 14px;color:var(--soft-text);font-size:14px}
+.prefs-groups{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.prefs-group{display:flex;flex-direction:column;gap:7px}
+.prefs-label{font-size:12px;font-weight:700;letter-spacing:1px;color:var(--soft-text)}
+.prefs-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--divider);border-radius:9px;background:var(--surface);color:var(--main-text);font-size:15px;font-weight:600}
+.prefs-row>svg{color:#d5a762;flex:none}
+.prefs-row>span{flex:1}
+.move-buttons{display:flex;gap:6px}
+.move-buttons button{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--divider);border-radius:8px;background:var(--surface-2);color:var(--main-text)}
+.move-buttons button:hover:not(:disabled){border-color:#a74b5c;color:#f0c8cf}
+.move-buttons button:disabled{opacity:.35;cursor:not-allowed}
+.prefs-toggle{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px;color:var(--main-text);font-weight:600}
+.prefs-toggle input{width:24px;height:24px;accent-color:#a74b5c}
+.order-workbench.ticket-first{grid-template-columns:minmax(270px,.8fr) minmax(0,1.6fr)}
+.order-workbench.ticket-first .ticket-panel{order:-1}
+@media(max-width:920px){.prefs-groups{grid-template-columns:1fr}}
+@media(max-width:760px){.panel-tools{width:100%}.settings-button{min-height:50px;padding:0 13px;font-size:15px}.prefs-panel{padding:13px}.prefs-head{flex-direction:column}.move-buttons button{width:46px;height:46px}.order-workbench.ticket-first{grid-template-columns:1fr}}
