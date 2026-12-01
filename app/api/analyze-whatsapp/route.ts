@@ -6,8 +6,7 @@ import { z } from 'zod'
 export const runtime = 'nodejs'
 export const maxDuration = 120
 
-const MAX_TEXT_LENGTH = 150_000
-const MAX_MESSAGES = 800
+const MAX_TEXT_LENGTH = 4_000_000
 const MAX_BATCH_LENGTH = 12_000
 const MAX_BATCH_MESSAGES = 24
 
@@ -91,7 +90,7 @@ export async function POST(request: Request) {
   if (!isSameOrigin(request)) return NextResponse.json({ error: 'Solicitud no válida.' }, { status: 403 })
 
   const contentLength = Number(request.headers.get('content-length') ?? 0)
-  if (contentLength > 1_000_000) return NextResponse.json({ error: 'El archivo es demasiado grande para analizarlo.' }, { status: 413 })
+  if (contentLength > 4_500_000) return NextResponse.json({ error: 'El archivo supera el tamaño máximo admitido por la solicitud.' }, { status: 413 })
 
   const apiKey = process.env.DEEPSEEK_API_KEY?.trim()
   if (!apiKey) {
@@ -105,8 +104,6 @@ export async function POST(request: Request) {
     const { text, products } = parsedRequest.data
     const messages = splitMessages(text)
     if (!messages.length) return NextResponse.json({ error: 'No se ha encontrado contenido para analizar.' }, { status: 400 })
-    if (messages.length > MAX_MESSAGES) return NextResponse.json({ error: `El archivo contiene más de ${MAX_MESSAGES} mensajes. Divide el archivo y vuelve a intentarlo.` }, { status: 413 })
-
     const model = createOpenAICompatible({
       name: 'deepseek',
       apiKey,
