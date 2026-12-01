@@ -1,8 +1,21 @@
 import { NextResponse } from 'next/server'
-import { updateState, type Order } from '@/lib/bar-db'
+import { updateState, type Order, type OrderItem, type Product } from '@/lib/bar-db'
 
 export const runtime='nodejs'
-type OrderUpdate={id:string;status?:'ready'|'bill';action?:'item'|'ready'|'serve'|'bill';itemId?:string;ready?:boolean}
+type Area='barra'|'cocina'
+type OrderUpdate={id:string;status?:'ready'|'bill';action?:'item'|'ready'|'serve'|'bill'|'area';itemId?:string;ready?:boolean;area?:Area}
+const foodCategories=['Pitufos','Churros','Tostadas']
+function itemArea(item:OrderItem,products:Product[]):Area{
+ const product=products.find(entry=>entry.id===item.productId)??products.find(entry=>entry.name.toLowerCase()===item.name.toLowerCase())
+ return product&&foodCategories.includes(product.category)?'cocina':'barra'
+}
+function syncOrder(order:Order){
+ const allReady=order.items.every(entry=>entry.ready)
+ order.status=allReady?'ready':'active'
+ order.readyAt=allReady?(order.readyAt??new Date().toISOString()):undefined
+ order.served=false
+ order.servedAt=undefined
+}
 
 export async function POST(request:Request){
  try{
@@ -17,9 +30,10 @@ export async function POST(request:Request){
 export async function PATCH(request:Request){
  try{
   const update=await request.json() as OrderUpdate
-  const validAction=['item','ready','serve','bill'].includes(update.action??'')
+  const validAction=['item','ready','serve','bill','area'].includes(update.action??'')
   const validStatus=['ready','bill'].includes(update.status??'')
   if(!update.id||(!validAction&&!validStatus))return NextResponse.json({error:'Actualización no válida'},{status:400})
+  if(update.action==='area'&&update.area!=='barra'&&update.area!=='cocina')return NextResponse.json({error:'Área no válida'},{status:400})
   let notFound=false
   let invalidTransition=false
   const state=await updateState(s=>{
@@ -30,10 +44,10 @@ export async function PATCH(request:Request){
     const item=order.items.find(entry=>entry.id===update.itemId)
     if(!item||typeof update.ready!=='boolean'){notFound=true;return}
     item.ready=update.ready
-    const allReady=order.items.every(entry=>entry.ready)
-    order.status=allReady?'ready':'active'
-    order.readyAt=allReady?(order.readyAt??new Date().toISOString()):undefined
-    order.served=false;order.servedAt=undefined
+    syncOrder(order)
+   }else if(update.action==='area'){
+    order.items=order.items.map(item=>itemArea(item,s.products)===update.area?{...item,ready:true}:item)
+    syncOrder(order)
    }else if(update.action==='ready'||update.status==='ready'){
     order.items=order.items.map(item=>({...item,ready:true}))
     order.status='ready';order.readyAt=new Date().toISOString();order.served=false;order.servedAt=undefined

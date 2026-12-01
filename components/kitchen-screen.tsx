@@ -1,24 +1,30 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Calendar, Check, CheckCheck, ChefHat, ChevronDown, Clock3, History, PackageCheck, Sparkles, Timer, X } from 'lucide-react'
+import { Bell, Calendar, Check, CheckCheck, ChefHat, ChevronDown, Clock3, History, Moon, PackageCheck, Sparkles, Sun, Timer, Wine, X } from 'lucide-react'
 import type { Order, OrderItem, Product } from '@/lib/bar-db'
 
+type Area = 'barra' | 'cocina'
 const foodCategories = ['Pitufos', 'Churros', 'Tostadas']
+function itemArea(item: OrderItem, products: Product[]): Area {
+  const product = products.find(entry => entry.id === item.productId) ?? products.find(entry => entry.name.toLowerCase() === item.name.toLowerCase())
+  return product && foodCategories.includes(product.category) ? 'cocina' : 'barra'
+}
 type Props = {
   orders: Order[]
   history: Order[]
   products: Product[]
   clock: number
-  filter: string
-  onFilter: (value: string) => void
   showReady: boolean
   onShowReady: (value: boolean) => void
   sound: boolean
   onToggleSound: () => void
   animations: boolean
   onToggleAnimations: () => void
+  dark: boolean
+  onToggleDark: () => void
   onToggleItem: (order: Order, item: OrderItem) => void
+  onMarkArea: (order: Order, area: Area) => void
   onMarkReady: (order: Order) => void
   onServe: (order: Order) => void
 }
@@ -57,7 +63,7 @@ function clockTone(seconds: number): Tone {
   return { text: `rgb(${mix(amberText, redText, ratio).join(',')})`, bg: `rgba(${mix(amberBg, redBg, ratio).join(',')},.18)` }
 }
 
-export function KitchenScreen({ orders, history, products, clock, filter, onFilter, showReady, onShowReady, sound, onToggleSound, animations, onToggleAnimations, onMarkReady, onServe, onToggleItem }: Props) {
+export function KitchenScreen({ orders, history, products, clock, showReady, onShowReady, sound, onToggleSound, animations, onToggleAnimations, dark, onToggleDark, onMarkArea, onMarkReady, onServe, onToggleItem }: Props) {
   const [now, setNow] = useState(0)
   const [showHistory, setShowHistory] = useState(false)
   const [historyLimit, setHistoryLimit] = useState(25)
@@ -77,7 +83,7 @@ export function KitchenScreen({ orders, history, products, clock, filter, onFilt
   const historyOrders = allHistory.filter(order => isoDay(new Date(order.createdAt)) === activeDate)
   const todayCount = allHistory.filter(order => isoDay(new Date(order.createdAt)) === todayIso).length
   const changeHistoryDate = (value: string) => { setHistoryDate(value); setHistoryLimit(25) }
-  const scoped = orders.filter(order => filter === 'Todo' || (filter === 'Barra' ? !order.items.some(item => foodCategories.includes(products.find(product => product.id === item.productId)?.category ?? '')) : order.items.some(item => foodCategories.includes(products.find(product => product.id === item.productId)?.category ?? ''))))
+  const scoped = orders
   const tickets = scoped.filter(order => showReady ? order.status === 'ready' && !order.served : order.status === 'active')
   const pending = scoped.filter(order => order.status === 'active').length
   const ready = scoped.filter(order => order.status === 'ready' && !order.served).length
@@ -139,21 +145,28 @@ export function KitchenScreen({ orders, history, products, clock, filter, onFilt
   }
 
   return <div className={`kitchen-screen ${animations ? 'kds-animations' : ''}`}>
-    <div className="page-heading compact-heading"><div><span className="eyebrow wine-text">PANTALLA DE PRODUCCIÓN</span><h2>Barra y cocina</h2><p>Marca cada artículo al terminar. Las comandas nuevas se resaltan solas.</p></div><div className="kitchen-tools"><button className={`sound-button ${sound ? 'sound-on' : ''}`} onClick={onToggleSound} aria-pressed={sound}><Bell size={17}/><span>{sound ? 'Aviso sonoro' : 'Activar aviso'}</span></button><button className={`sound-button ${animations ? 'sound-on' : ''}`} onClick={onToggleAnimations} aria-pressed={animations}><Sparkles size={17}/><span>{animations ? 'Animaciones' : 'Sin animaciones'}</span></button><button className="history-button" onClick={() => { setHistoryDate(''); setHistoryLimit(25); setShowHistory(true) }}><History size={17}/><span>Historial</span>{todayCount > 0 && <b>{todayCount}</b>}</button></div></div>
-    <div className="kitchen-toolbar"><div className="filter-pills">{['Todo', 'Barra', 'Cocina'].map(value => <button key={value} className={filter === value ? 'active' : ''} onClick={() => onFilter(value)}>{value}</button>)}</div><div className="kitchen-stages" role="group" aria-label="Estado de comandas"><button className={!showReady ? 'stage-selected' : ''} onClick={() => onShowReady(false)}><Timer size={16}/> En preparación <b>{pending}</b></button><button className={showReady ? 'stage-selected stage-ready' : ''} onClick={() => onShowReady(true)}><CheckCircleIcon/> Listas <b>{ready}</b></button></div></div>
+    <div className="page-heading compact-heading"><div><span className="eyebrow wine-text">PANTALLA DE PRODUCCIÓN</span><h2>Cocina</h2><p>Marca cada artículo al terminar. Las comandas nuevas se resaltan solas.</p></div><div className="kitchen-tools"><button className={`sound-button ${sound ? 'sound-on' : ''}`} onClick={onToggleSound} aria-pressed={sound}><Bell size={17}/><span>{sound ? 'Aviso sonoro' : 'Activar aviso'}</span></button><button className={`sound-button ${animations ? 'sound-on' : ''}`} onClick={onToggleAnimations} aria-pressed={animations}><Sparkles size={17}/><span>{animations ? 'Animaciones' : 'Sin animaciones'}</span></button><button className="history-button" onClick={() => { setHistoryDate(''); setHistoryLimit(25); setShowHistory(true) }}><History size={17}/><span>Historial</span>{todayCount > 0 && <b>{todayCount}</b>}</button><button className="sound-button" aria-label={dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'} onClick={onToggleDark}>{dark ? <Sun size={17}/> : <Moon size={17}/>}<span>{dark ? 'Modo claro' : 'Modo oscuro'}</span></button></div></div>
+    <div className="kitchen-toolbar"><div className="kitchen-stages" role="group" aria-label="Estado de comandas"><button className={!showReady ? 'stage-selected' : ''} onClick={() => onShowReady(false)}><Timer size={16}/> En preparación <b>{pending}</b></button><button className={showReady ? 'stage-selected stage-ready' : ''} onClick={() => onShowReady(true)}><CheckCircleIcon/> Listas <b>{ready}</b></button></div></div>
     {banner.length > 0 && <button className="kds-banner" onClick={focusNew}><Bell size={20}/><span><b>{banner.length} comanda{banner.length === 1 ? '' : 's'} nueva{banner.length === 1 ? '' : 's'}</b><small>Pulsa para ir a la comanda</small></span><ChevronDown size={22}/></button>}
     {!tickets.length ? <div className="large-empty kitchen-empty"><span>{showReady ? <PackageCheck size={22}/> : <ChefHat size={22}/>}</span><h3>{showReady ? 'No hay tickets listos' : 'Pase despejado'}</h3><p>{showReady ? 'Los tickets preparados aparecerán aquí hasta retirarlos del pase.' : 'Las nuevas comandas aparecen aquí en cuanto se envían desde sala.'}</p></div> : <div className={`kitchen-grid ${showReady ? 'ready-grid' : ''}`}>{tickets.map(order => {
       const totalSeconds = elapsedSeconds(order.createdAt, currentTime)
       const readySeconds = order.readyAt ? elapsedSeconds(order.readyAt, currentTime) : null
       const done = order.status === 'ready' ? order.items.length : order.items.filter(item => item.ready).length
+      const barraItems = order.items.filter(item => itemArea(item, products) === 'barra')
+      const cocinaItems = order.items.filter(item => itemArea(item, products) === 'cocina')
+      const barraDone = barraItems.filter(item => showReady || item.ready).length
+      const cocinaDone = cocinaItems.filter(item => showReady || item.ready).length
+      const barraPending = barraItems.filter(item => !item.ready).length
+      const cocinaPending = cocinaItems.filter(item => !item.ready).length
       const progress = Math.round(done / Math.max(1, order.items.length) * 100)
       const tone = showReady ? { text: 'rgb(120,170,132)', bg: 'rgba(123,175,138,.14)' } : clockTone(totalSeconds)
       return <article className={`kitchen-ticket ${showReady ? 'kitchen-ticket-ready' : ''} ${fresh[order.id] ? 'kitchen-ticket-new' : ''}`} key={order.id} ref={element => { cardRefs.current[order.id] = element }}>
         <header className="kitchen-ticket-head"><div className="kitchen-location">{fresh[order.id] && <span className="kds-new-badge">NUEVA</span>}<span className="kitchen-table">{order.location}</span><span className="kitchen-meta">{order.zone} <i/> {order.waiter}</span><span className="kitchen-sent">Enviado {sentTime(order.createdAt) || '—'}</span></div><div className="kitchen-clock" style={{ color: tone.text, backgroundColor: tone.bg }}>{showReady ? <CheckCheck size={18}/> : <Clock3 size={18}/>}<b>{showReady ? (readySeconds === null ? 'Listo' : `Listo · ${now ? formatClock(readySeconds) : '--:--'}`) : now ? formatClock(totalSeconds) : '--:--'}</b></div></header>
         <div className="ticket-progress"><span style={{ width: `${progress}%` }}/></div>
         <div className="kitchen-ticket-summary"><b>{showReady ? 'Ticket completo' : 'Comanda'}</b><span>{done}/{order.items.length} listos</span></div>
+        {(barraItems.length > 0 || cocinaItems.length > 0) && <div className="area-progress">{barraItems.length > 0 && <span className={`area-chip ${barraDone === barraItems.length ? 'done' : ''}`}><Wine size={11}/> Barra {barraDone}/{barraItems.length}</span>}{cocinaItems.length > 0 && <span className={`area-chip ${cocinaDone === cocinaItems.length ? 'done' : ''}`}><ChefHat size={11}/> Cocina {cocinaDone}/{cocinaItems.length}</span>}</div>}
         {showReady ? <ul className="kitchen-items">{order.items.map(item => <li key={item.id} className="kitchen-item-done"><span className="kitchen-check"><Check size={18}/></span><span className="kitchen-item-copy"><b>{item.quantity}<i>×</i> {item.name}</b>{(item.modifiers.length > 0 || item.note) && <small>{[...item.modifiers, item.note].filter(Boolean).join(' · ')}</small>}</span></li>)}</ul> : <ul className="kitchen-items">{order.items.filter(item => !item.ready).map(item => <li key={item.id}><button className="kitchen-item-button" aria-label={`Marcar listo ${item.quantity} ${item.name}`} onClick={() => { clearFresh(order.id); onToggleItem(order, item) }}><span className="kitchen-check"/><span className="kitchen-item-copy"><b>{item.quantity}<i>×</i> {item.name}</b>{(item.modifiers.length > 0 || item.note) && <small>{[...item.modifiers, item.note].filter(Boolean).join(' · ')}</small>}</span></button></li>)}{done > 0 && <li className="kitchen-done-summary"><Check size={15}/><span>{done} de {order.items.length} listo{order.items.length === 1 ? '' : 's'}</span></li>}</ul>}
-        <footer className="kitchen-ticket-actions">{showReady ? <button className="dispatch-button" onClick={() => { clearFresh(order.id); onServe(order) }}><PackageCheck size={18}/> Entregar y retirar del pase</button> : <button className="complete-button" onClick={() => { clearFresh(order.id); onMarkReady(order) }}><CheckCheck size={18}/> Todo listo</button>}</footer>
+        <footer className="kitchen-ticket-actions">{showReady ? <button className="dispatch-button" onClick={() => { clearFresh(order.id); onServe(order) }}><PackageCheck size={18}/> Entregar y retirar del pase</button> : <>{(barraPending > 0 || cocinaPending > 0) && <div className="area-actions">{barraPending > 0 && <button className="area-button area-barra" onClick={() => { clearFresh(order.id); onMarkArea(order, 'barra') }}><Wine size={15}/> Barra {barraDone}/{barraItems.length}</button>}{cocinaPending > 0 && <button className="area-button area-cocina" onClick={() => { clearFresh(order.id); onMarkArea(order, 'cocina') }}><ChefHat size={15}/> Cocina {cocinaDone}/{cocinaItems.length}</button>}</div>}<button className="complete-button" onClick={() => { clearFresh(order.id); onMarkReady(order) }}><CheckCheck size={18}/> Todo listo</button></>}</footer>
       </article>
     })}</div>}
     {freshIds.length > 0 && banner.length === 0 && <button className="kds-new-pill" onClick={focusNew}><Bell size={16}/>{freshIds.length} nueva{freshIds.length === 1 ? '' : 's'} <ChevronDown size={16}/></button>}

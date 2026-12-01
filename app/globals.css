@@ -643,4 +643,38 @@ html,body{max-width:100%}
  .kds-banner small{font-size:11px}
  .kds-banner svg{width:16px;height:16px}
  .kds-new-badge{font-size:9px;padding:2px 7px}
+ .kitchen-view .topbar{display:none}
+ .kitchen-view .page-content{padding-top:10px}
+ .kitchen-view .kds-banner{top:8px}
+}
+/* ── Cocina: solo dos estados (sin filtros) ── */
+.kitchen-toolbar{justify-content:center}
+.kitchen-toolbar .kitchen-stages{width:100%}
+.kitchen-toolbar .kitchen-stages button{flex:1;justify-content:center}
+/* ── Camarero y apariencia dentro de menús ── */
+.sidebar-waiter{display:flex;flex-direction:column;gap:5px;margin:8px 3px 10px;padding:0 5px;color:#aaa6a1;font-size:12px}
+.sidebar-waiter select{min-height:44px;padding:8px 10px;border:1px solid var(--divider);border-radius:8px;background:var(--surface-2);color:var(--main-text);font-size:15px}
+.mobile-tools-profile{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.08)}
+.mobile-tools-profile span{color:#b9b3ad;font-size:14px;font-weight:600}
+.mobile-tools-profile select{min-height:44px;padding:6px 10px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:#2f2b29;color:#f0ebe6;font-size:15px}
+@media(max-width:760px){.topbar{display:none}}
+/* ── Progreso por áreas: barra y cocina ── */
+.area-progress{display:flex;flex-wrap:wrap;gap:5px;padding:7px 10px 2px}
+.area-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--surface-3);color:var(--soft-text);font-size:11px;font-weight:700}
+.area-chip.done{background:rgba(123,175,138,.16);color:#9bd1a9}
+.area-actions{display:flex;gap:6px;margin-bottom:6px}
+.area-button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 8px;border:1px solid var(--divider);border-radius:8px;background:var(--surface-2);color:var(--main-text);font-size:13px;font-weight:700}
+.area-button:hover{filter:brightness(1.1)}
+.area-barra{color:#a8cbf2;border-color:rgba(168,203,242,.38)}
+.area-cocina{color:#f3d87a;border-color:rgba(243,216,122,.38)}
+.light-mode .area-barra{color:#2f6ba6}
+.light-mode .area-cocina{color:#8a6a10}
+.light-mode .area-chip.done{color:#3f7f55}
+@media(max-width:760px){
+ .area-progress{padding:5px 6px 0;gap:4px}
+ .area-chip{font-size:10px;padding:2px 7px;gap:4px}
+ .area-chip svg{width:10px;height:10px}
+ .area-actions{gap:5px;margin-bottom:5px}
+ .area-button{min-height:40px;font-size:12px;gap:4px;padding:0 6px}
+ .area-button svg{width:13px;height:13px}
 }
