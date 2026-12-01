@@ -23,11 +23,16 @@ En hora punta una comanda se pierde entre papel, avisos de WhatsApp y prisas. El
 
 ## La solución
 
-- **Mesa → comanda en segundos.** Zonas con iconos, mesas grandes y un toque para añadir productos.
-- **Cocina sincronizada.** Los tickets aparecen al instante, con tiempos y marcado artículo a artículo.
-- **WhatsApp convertido en historial.** DeepSeek separa las comandas reales de la conversación y tú revisas antes de guardar.
-- **Cada camarero manda.** Su orden de zonas y categorías se guarda por persona.
-- **Pensado para mayores y niños.** Letra grande, botones amplios, colores por categoría y estado, y textos claros.
+- **Mesa → comanda en segundos.** Mesas circulares 3D por zona; al tocar una se abre su comanda, y cambiar de zona no mueve la vista.
+- **Cocina sincronizada.** Los tickets aparecen al instante, con tiempos, marcado artículo a artículo y coordinación barra/cocina (1/2 · 2/2) que cierra el ticket sola.
+- **Historial de cocina tipo WhatsApp.** Los 25 últimos tickets del día, con horas, filtros Hoy/Ayer/fecha y botón «Cargar más».
+- **Tickets de venta reales.** Cada cuenta cerrada genera un ticket de 80 mm con los datos del bar, numeración correlativa e impresión o PDF desde el móvil.
+- **Habituales y motes.** Carrusel de clientes de siempre, búsqueda, edición de nombres y creación rápida de nuevos habituales.
+- **WhatsApp convertido en historial.** DeepSeek separa las comandas reales de la conversación y tú revisas antes de guardar; modo «solo habituales y motes».
+- **Cada camarero manda.** Su orden de zonas y categorías se guarda por persona; los ajustes de cocina también se recuerdan.
+- **Copias de seguridad.** Descargar y restaurar el estado completo para pasar los datos entre local y Vercel.
+- **Tutorial interactivo.** Recorrido guiado por la app con foco por etapas, sin prisa y adaptado a móvil.
+- **Pensado para mayores y niños.** Letra grande, botones amplios, sin scroll horizontal y colores por categoría y estado.
 - **Resumen de negocio real.** Línea de ventas tipo trading, temporalidades de 5 minutos a años, rosco por categoría, tarjetas por producto con su minigráfica y ranking de camareros.
 
 ## Tecnologías
@@ -84,15 +89,42 @@ Sin las variables de Redis, el TPV usa `data/bar-db.json` en local. En Vercel, c
 
 El análisis divide el archivo en lotes, reintenta los que llegan incompletos y tolera pequeños errores de formato. Los resultados siempre son editables antes de importar.
 
+## Tickets y cierres
+
+Al marcar una mesa como **entregada** aparece el botón para cerrar la cuenta. Al cerrarla:
+
+1. La comanda sale de la sala y pasa al historial de ventas con hora de cierre.
+2. Se le asigna un número de ticket correlativo.
+3. Se abre el ticket listo para imprimir o guardar en PDF.
+
+El ticket incluye nombre del bar, dirección, teléfono, CIF, mesa y zona, desglose por artículo, base imponible, IVA y total. Está maquetado a **80 mm** para impresoras térmicas y se imprime con el navegador, sin librerías de pago.
+
+La sección **Tickets** permite consultar el historial por día, buscar por mesa o producto y volver a abrir cualquier ticket.
+
+## Copias de seguridad
+
+En **Datos y ajustes**:
+
+- **Descargar copia**: exporta el estado completo (carta, mesas, comandas, historial, habituales y preferencias) a un `.json`.
+- **Restaurar copia**: carga ese `.json` y sustituye el estado actual.
+
+Sirve para llevar los datos del ordenador a Vercel o para guardar una copia antes de un cambio grande. Si trabajas en varios dispositivos a la vez, usa Upstash Redis para que todos vean lo mismo.
+
+## Tutorial interactivo
+
+Desde la sección **Tutorial**, el botón «Iniciar tutorial» recorre la app paso a paso: oscurece todo, ilumina solo el elemento explicado y navega sola entre zonas, mesas, comanda, ticket, cocina, carta y resumen. Se puede salir en cualquier momento y funciona igual en móvil y escritorio.
+
 ## API
 
 | Ruta | Métodos | Función |
 | --- | --- | --- |
 | `/api/state` | `GET`, `PUT` | Estado completo del TPV. |
-| `/api/orders` | `POST`, `PATCH` | Crear comandas y avanzar preparación o cierre. |
+| `/api/orders` | `POST`, `PATCH` | Crear comandas, avanzar preparación por áreas y cerrar cuentas. |
 | `/api/menu` | `PATCH` | Alta y disponibilidad de productos. |
 | `/api/tables` | `PATCH` | Configuración de mesas y zonas. |
 | `/api/prefs` | `PATCH` | Preferencias de vista por camarero. |
+| `/api/favorites` | `POST`, `PATCH`, `DELETE` | Crear, renombrar y eliminar clientes habituales. |
+| `/api/backup` | `GET`, `POST` | Descargar y restaurar la copia de seguridad. |
 | `/api/analyze-whatsapp` | `POST` | Análisis del chat con DeepSeek. |
 | `/api/import-whatsapp` | `POST` | Guardar las comandas revisadas en el historial. |
 
@@ -100,14 +132,18 @@ El análisis divide el archivo en lotes, reintenta los que llegan incompletos y 
 
 ```text
 app/
-  api/                  Estado, comandas, carta, ajustes e importación
+  api/                  Estado, comandas, carta, tickets, copias e importación
   layout.tsx            Metadatos, iconos y Analytics
 components/
-  tpv-app.tsx           Toma de comanda, carta y resumen
+  tpv-app.tsx           Toma de comanda, carta, resumen y tutorial
+  kitchen-screen.tsx    Barra, cocina, áreas e historial
+  ticket-history.tsx    Historial de ventas y filtros por día
+  receipt.tsx           Ticket imprimible de 80 mm
   sales-chart.tsx       Gráfica TradingView
-  kitchen-screen.tsx    Barra y cocina
   whatsapp-import-review.tsx
-lib/bar-db.ts           Tipos, semilla y persistencia Redis/JSON
+lib/
+  bar-db.ts             Tipos, semilla y persistencia Redis/JSON
+  business.ts           Datos fiscales del bar para el ticket
 public/                 Iconos, manifiesto e imágenes
 ```
 
@@ -117,6 +153,20 @@ public/                 Iconos, manifiesto e imágenes
 2. Conecta **Upstash Redis** y añade `DEEPSEEK_API_KEY`.
 3. Despliega: el estado se guarda en Redis y se comparte entre dispositivos.
 4. Activa Vercel Analytics si quieres métricas de uso.
+
+## Lo que podría venir en próximas versiones
+
+Ideas ya pensadas para cuando el bar pida más:
+
+- **Caja completa.** Cierre de turno con arqueo, fondo de caja, propinas y resumen Z.
+- **Pagos.** Dividir cuenta, cobro con tarjeta o Bizum y marcar el ticket como pagado.
+- **Impresión directa.** Enviar el ticket y las comandas a una impresora térmica de red sin pasar por el diálogo del navegador.
+- **Usuarios y roles.** Acceso con PIN y permisos separados para sala, barra, cocina y gerencia.
+- **Stock e inventario.** Descuento automático por venta, alertas de mínimos y registro de mermas.
+- **Funcionar sin internet.** PWA con caché y sincronización al recuperar la conexión.
+- **Notificaciones reales.** Avisos push al móvil de cocina y sonidos distintos por zona.
+- **Más negocio.** Reservas de mesa, fidelización de habituales y comparativas mes a mes.
+- **Facturación verificable.** Adaptación a Veri*factu y exportación contable en CSV o Excel.
 
 ---
 
