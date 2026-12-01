@@ -327,3 +327,72 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .light-mode .product-card-stat{background:linear-gradient(180deg,#fff,var(--surface-2))}
 .light-mode .ps-rank{background:rgba(140,47,67,.12);color:#8c2f43}
 @media(max-width:760px){.product-cards{grid-template-columns:1fr}.ps-metrics b{font-size:19px}}
+/* ── Cocina: avisos animados y móvil ── */
+.kitchen-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kitchen-screen .compact-heading{margin:4px 0 16px}
+.kds-banner{position:sticky;top:90px;z-index:9;display:flex;align-items:center;gap:12px;width:100%;margin:0 0 14px;padding:14px 16px;border:1px solid rgba(213,167,98,.45);border-radius:14px;background:linear-gradient(135deg,#3a2b1d,#241d16);color:#f3ddb4;text-align:left;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.kds-banner span{display:flex;flex:1;flex-direction:column;gap:2px}
+.kds-banner b{font-size:16px}
+.kds-banner small{font-size:13px;color:#cdb894}
+.kds-new-pill{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:26;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 18px;border:0;border-radius:999px;background:#d5a762;color:#241a0e;font-size:15px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.kds-new-badge{align-self:flex-start;padding:3px 9px;border-radius:999px;background:#d5a762;color:#241a0e;font-size:11px;font-weight:800;letter-spacing:.7px}
+.light-mode .kds-banner{background:linear-gradient(135deg,#fff6e6,#f7ead6);color:#5b4425;border-color:rgba(180,132,54,.35)}
+.light-mode .kds-banner small{color:#8a6c3f}
+.kds-animations .kds-banner{animation:kdsBannerIn .28s ease-out}
+.kds-animations .kitchen-ticket-new{animation:kdsTicketIn .4s ease-out;border-left-color:#d5a762;box-shadow:0 0 0 2px rgba(213,167,98,.25),0 12px 30px rgba(0,0,0,.16)}
+.kds-animations .kds-new-badge{animation:kdsPulse 1.8s ease-in-out infinite}
+.kds-animations .kds-new-pill{animation:kdsPillIn .3s ease-out}
+@keyframes kdsTicketIn{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes kdsBannerIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+@keyframes kdsPillIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes kdsPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(.96)}}
+@media(prefers-reduced-motion:reduce){.kitchen-screen *{animation:none!important;transition:none!important}}
+@media(max-width:760px){
+ .kitchen-screen .compact-heading p{display:none}
+ .kitchen-tools{margin-left:auto}
+ .kitchen-tools .sound-button{min-height:48px;padding:0 12px;font-size:14px}
+ .kitchen-tools .sound-button span{display:none}
+ .kitchen-toolbar{gap:10px;padding:10px}
+ .kitchen-stages button{min-height:56px;font-size:15px}
+ .kitchen-table{font-size:32px}
+ .kitchen-meta{font-size:14px}
+ .kitchen-clock b{font-size:20px}
+ .kitchen-item-button{min-height:66px;padding:10px 8px;gap:14px}
+ .kitchen-check{width:36px;height:36px;border-radius:10px}
+ .kitchen-item-copy b{font-size:18px}
+ .kitchen-item-copy small{font-size:14px}
+ .complete-button,.dispatch-button{min-height:60px;font-size:16px}
+ .kitchen-grid{gap:10px}
+ .kds-banner{top:76px;padding:12px 14px}
+ .zone-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;border:0}
+ .zone-tabs button{justify-content:center;min-height:60px;padding:10px 8px;font-size:16px;gap:8px}
+ .table-grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+ .page-content{padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+ .ticket-footer{bottom:calc(84px + env(safe-area-inset-bottom))}
+ .settings-button span{display:none}
+ .panel-tools .search-box{flex:1}
+ .panel-tools .search-box input{width:100%}
+}
+.kitchen-sent{color:var(--soft-text);font-size:11px;font-variant-numeric:tabular-nums}
+.kitchen-clock{justify-content:center;min-width:150px;flex:none;font-variant-numeric:tabular-nums;transition:color .6s linear,background-color .6s linear}
+.kitchen-clock b{display:inline-block;min-width:104px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.kitchen-location{min-width:0}
+@media(max-width:760px){.kitchen-sent{font-size:12px}.kitchen-clock{min-width:132px}.kitchen-clock b{font-size:21px;min-width:96px}}
+/* ── Churros sueltos ── */
+.churro-quick{margin:12px 0;padding:14px;border:1px solid rgba(213,167,98,.45);border-radius:16px;background:linear-gradient(135deg,rgba(213,167,98,.14),rgba(213,167,98,.02))}
+.churro-quick-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.churro-quick-head b{display:block;margin-top:4px;font:20px Georgia,serif;color:var(--main-text)}
+.churro-price{display:flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--divider);border-radius:10px;background:var(--surface-2)}
+.churro-price input{width:76px;border:0;outline:none;background:transparent;color:var(--main-text);font-size:18px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.churro-price span{color:var(--soft-text);font-size:12px;font-weight:600;white-space:nowrap}
+.churro-buttons{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.churro-buttons button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:74px;border:1px solid rgba(213,167,98,.5);border-radius:12px;background:rgba(213,167,98,.16);color:#f0d3a8;transition:background .15s,border-color .15s}
+.churro-buttons button b{font-size:27px;line-height:1;font-variant-numeric:tabular-nums}
+.churro-buttons button span{font-size:12px;font-weight:700;color:#cdb894}
+.churro-buttons button:hover:not(:disabled){background:rgba(213,167,98,.3);border-color:#d5a762}
+.churro-buttons button:disabled{opacity:.4;cursor:not-allowed}
+.light-mode .churro-buttons button{color:#7a5417;background:rgba(213,167,98,.2)}
+.light-mode .churro-buttons button span{color:#8a6c3f}
+.churro-note{margin:10px 0 0;color:#e0a08f;font-size:13px;font-weight:600}
+.churro-hint{margin:10px 0 0;color:#d5a762;font-size:13px;font-weight:600}
+@media(max-width:760px){.churro-quick{padding:12px}.churro-buttons{gap:8px}.churro-buttons button{min-height:80px}.churro-buttons button b{font-size:30px}}

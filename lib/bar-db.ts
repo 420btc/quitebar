@@ -27,7 +27,7 @@ async function redisCommand(command: string[]): Promise<unknown> {
 const menuSeed: Array<[string, string, number]> = [
   ['Mitad','Cafés',1.4],['Sombra','Cafés',1.4],['Nube','Cafés',1.4],['Corto','Cafés',1.3],['Solo','Cafés',1.3],['Café con leche','Cafés',1.5],['Cola Cao','Cafés',1.8],['Choco','Cafés',2.2],['Manzanilla','Cafés',1.3],['Poleo','Cafés',1.3],
   ['Caña','Bebidas',1.8],['Sin alcohol','Bebidas',1.8],['AQ Naranja','Bebidas',2],['Agua','Bebidas',1.4],['Agua con gas','Bebidas',1.8],['Zumo','Bebidas',2.2],
-  ['Ración de churros','Churros',3],['Fritos','Churros',3.5],['Blanca','Tostadas',1.3],['Tostada','Tostadas',1.5],
+  ['Churro','Churros',0],['Blanca','Tostadas',1.3],['Tostada','Tostadas',1.5],
   ['Pitufo pollo','Pitufos',3.5],['York a la catalana','Pitufos',3.2],['Pitufo patata','Pitufos',3],['Aceite y tomate','Pitufos',2.8],['Pitufo lomo','Pitufos',3.8],['Mixto','Pitufos',3.5],
 ]
 const locations = [...Array.from({length:10},(_,i)=>`S${i+1}`),...Array.from({length:10},(_,i)=>`T${i+1}`),'Terraza General',...Array.from({length:6},(_,i)=>`B${i+1}`),'Barra']

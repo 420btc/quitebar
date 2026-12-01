@@ -1,27 +1,146 @@
 'use client'
 
-import { Bell, Check, CheckCheck, ChefHat, Clock3, PackageCheck, Timer, Utensils } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Bell, Check, CheckCheck, ChefHat, ChevronDown, Clock3, PackageCheck, Sparkles, Timer } from 'lucide-react'
 import type { Order, OrderItem, Product } from '@/lib/bar-db'
 
-const foodCategories=['Pitufos','Churros','Tostadas']
-type Props={orders:Order[];products:Product[];clock:number;filter:string;onFilter:(value:string)=>void;showReady:boolean;onShowReady:(value:boolean)=>void;sound:boolean;onToggleSound:()=>void;onToggleItem:(order:Order,item:OrderItem)=>void;onMarkReady:(order:Order)=>void;onServe:(order:Order)=>void}
-function elapsed(from:string,clock:number){return Math.max(0,Math.floor((clock-new Date(from).getTime())/60000))}
-
-export function KitchenScreen({orders,products,clock,filter,onFilter,showReady,onShowReady,sound,onToggleSound,onMarkReady,onServe,onToggleItem}:Props){
- const scoped=orders.filter(order=>filter==='Todo'||(filter==='Barra'?!order.items.some(item=>foodCategories.includes(products.find(product=>product.id===item.productId)?.category??'')):order.items.some(item=>foodCategories.includes(products.find(product=>product.id===item.productId)?.category??''))))
- const tickets=scoped.filter(order=>showReady?order.status==='ready'&&!order.served:order.status==='active')
- const pending=scoped.filter(order=>order.status==='active').length
- const ready=scoped.filter(order=>order.status==='ready'&&!order.served).length
- return <>
-  <div className="page-heading compact-heading"><div><span className="eyebrow wine-text">PANTALLA DE PRODUCCIÓN</span><h2>Barra y cocina</h2><p>Marca cada artículo al terminar. El reloj se congela al completar el ticket.</p></div><button className={`sound-button ${sound?'sound-on':''}`} onClick={onToggleSound}><Bell size={16}/>{sound?'Aviso sonoro activado':'Activar aviso'}</button></div>
-  <div className="kitchen-toolbar"><div className="filter-pills">{['Todo','Barra','Cocina'].map(value=><button key={value} className={filter===value?'active':''} onClick={()=>onFilter(value)}>{value}</button>)}</div><div className="kitchen-stages" role="group" aria-label="Estado de comandas"><button className={!showReady?'stage-selected':''} onClick={()=>onShowReady(false)}><Timer size={16}/> En preparación <b>{pending}</b></button><button className={showReady?'stage-selected stage-ready':''} onClick={()=>onShowReady(true)}><CheckCircleIcon/> Listas <b>{ready}</b></button></div></div>
-  {!tickets.length?<div className="large-empty kitchen-empty"><span>{showReady?<PackageCheck size={22}/>:<ChefHat size={22}/>}</span><h3>{showReady?'No hay tickets listos':'Pase despejado'}</h3><p>{showReady?'Los tickets preparados aparecerán aquí hasta retirarlos del pase.':'Las nuevas comandas aparecen aquí en cuanto se envían desde sala.'}</p></div>:<div className={`kitchen-grid ${showReady?'ready-grid':''}`}>{tickets.map(order=>{const minutes=elapsed(order.createdAt,clock);const readyMinutes=order.readyAt?elapsed(order.readyAt,clock):null;const done=order.status==='ready'?order.items.length:order.items.filter(item=>item.ready).length;const progress=Math.round(done/Math.max(1,order.items.length)*100);return <article className={`kitchen-ticket ${showReady?'kitchen-ticket-ready':''}`} key={order.id}>
-   <header className="kitchen-ticket-head"><div className="kitchen-location"><span className="kitchen-table">{order.location}</span><span className="kitchen-meta">{order.zone} <i/> {order.waiter}</span></div><div className={`kitchen-clock ${!showReady&&minutes>=10?'clock-late':!showReady&&minutes>=6?'clock-warn':'clock-ok'}`}>{showReady?<CheckCheck size={18}/>:<Clock3 size={18}/>}<b>{showReady?`Listo${readyMinutes===null?'':` · ${readyMinutes} min`}`:`${minutes} min`}</b></div></header>
-   <div className="ticket-progress"><span style={{width:`${progress}%`}}/></div>
-   <div className="kitchen-ticket-summary"><b>{showReady?'Ticket completo':'Detalle de comanda'}</b><span>{done}/{order.items.length} artículos listos</span></div>
-   <ul className="kitchen-items">{order.items.map(item=>{const itemComplete=showReady||Boolean(item.ready);return <li key={item.id} className={itemComplete?'kitchen-item-done':''}><button disabled={showReady} className="kitchen-item-button" aria-label={`${showReady?'Listo':item.ready?'Desmarcar':'Marcar lista'} ${item.quantity} ${item.name}`} onClick={()=>onToggleItem(order,item)}><span className="kitchen-check">{itemComplete&&<Check size={18}/>}</span><span className="kitchen-item-copy"><b>{item.quantity}<i>×</i> {item.name}</b>{(item.modifiers.length>0||item.note)&&<small>{[...item.modifiers,item.note].filter(Boolean).join(' · ')}</small>}</span></button></li>})}</ul>
-   <footer className="kitchen-ticket-actions">{showReady?<button className="dispatch-button" onClick={()=>onServe(order)}><PackageCheck size={18}/> Entregar y retirar del pase</button>:<button className="complete-button" onClick={()=>onMarkReady(order)}><CheckCheck size={18}/> Marcar todo listo</button>}</footer>
-  </article>})}</div>}
- </>
+const foodCategories = ['Pitufos', 'Churros', 'Tostadas']
+type Props = {
+  orders: Order[]
+  products: Product[]
+  clock: number
+  filter: string
+  onFilter: (value: string) => void
+  showReady: boolean
+  onShowReady: (value: boolean) => void
+  sound: boolean
+  onToggleSound: () => void
+  animations: boolean
+  onToggleAnimations: () => void
+  onToggleItem: (order: Order, item: OrderItem) => void
+  onMarkReady: (order: Order) => void
+  onServe: (order: Order) => void
 }
-function CheckCircleIcon(){return <span className="check-circle-icon"><Check size={13}/></span>}
+function elapsedSeconds(from: string, now: number) { return Math.max(0, Math.floor((now - new Date(from).getTime()) / 1000)) }
+function formatClock(seconds: number) {
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const rest = seconds % 60
+  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}` : `${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
+}
+function sentTime(from: string) {
+  const date = new Date(from)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+}
+type Tone = { text: string; bg: string }
+function mix(from: [number, number, number], to: [number, number, number], amount: number): [number, number, number] {
+  const ratio = Math.min(1, Math.max(0, amount))
+  return [0, 1, 2].map(index => Math.round(from[index] + (to[index] - from[index]) * ratio)) as [number, number, number]
+}
+function clockTone(seconds: number): Tone {
+  const greenText: [number, number, number] = [120, 170, 132]
+  const amberText: [number, number, number] = [191, 143, 60]
+  const redText: [number, number, number] = [197, 83, 79]
+  const greenBg: [number, number, number] = [123, 175, 138]
+  const amberBg: [number, number, number] = [213, 167, 98]
+  const redBg: [number, number, number] = [197, 83, 79]
+  if (seconds <= 300) return { text: `rgb(${greenText.join(',')})`, bg: `rgba(${greenBg.join(',')},.14)` }
+  if (seconds <= 330) {
+    const ratio = (seconds - 300) / 30
+    return { text: `rgb(${mix(greenText, amberText, ratio).join(',')})`, bg: `rgba(${mix(greenBg, amberBg, ratio).join(',')},.16)` }
+  }
+  const ratio = Math.min(1, (seconds - 330) / 150)
+  return { text: `rgb(${mix(amberText, redText, ratio).join(',')})`, bg: `rgba(${mix(amberBg, redBg, ratio).join(',')},.18)` }
+}
+
+export function KitchenScreen({ orders, products, clock, filter, onFilter, showReady, onShowReady, sound, onToggleSound, animations, onToggleAnimations, onMarkReady, onServe, onToggleItem }: Props) {
+  const [now, setNow] = useState(0)
+  useEffect(() => {
+    setNow(Date.now())
+    const interval = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(interval)
+  }, [])
+  const currentTime = now || clock
+  const scoped = orders.filter(order => filter === 'Todo' || (filter === 'Barra' ? !order.items.some(item => foodCategories.includes(products.find(product => product.id === item.productId)?.category ?? '')) : order.items.some(item => foodCategories.includes(products.find(product => product.id === item.productId)?.category ?? ''))))
+  const tickets = scoped.filter(order => showReady ? order.status === 'ready' && !order.served : order.status === 'active')
+  const pending = scoped.filter(order => order.status === 'active').length
+  const ready = scoped.filter(order => order.status === 'ready' && !order.served).length
+
+  const known = useRef<Set<string>>(new Set())
+  const initialized = useRef(false)
+  const [fresh, setFresh] = useState<Record<string, number>>({})
+  const [banner, setBanner] = useState<string[]>([])
+  const bannerTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cardRefs = useRef<Record<string, HTMLElement | null>>({})
+
+  useEffect(() => {
+    if (!initialized.current) {
+      orders.forEach(order => known.current.add(order.id))
+      initialized.current = true
+      return
+    }
+    const incoming = orders.filter(order => !known.current.has(order.id))
+    if (!incoming.length) return
+    incoming.forEach(order => known.current.add(order.id))
+    const visible = tickets.filter(ticket => incoming.some(order => order.id === ticket.id))
+    if (!visible.length) return
+    const expiry = Date.now() + 90_000
+    setFresh(prev => {
+      const next = { ...prev }
+      for (const order of visible) next[order.id] = expiry
+      return next
+    })
+    setBanner(visible.map(order => order.id))
+    if (bannerTimer.current) clearTimeout(bannerTimer.current)
+    bannerTimer.current = setTimeout(() => setBanner([]), 6000)
+  }, [orders, tickets])
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setFresh(prev => {
+        const now = Date.now()
+        const next = Object.fromEntries(Object.entries(prev).filter(([, expiry]) => expiry > now))
+        return Object.keys(next).length === Object.keys(prev).length ? prev : next
+      })
+    }, 15000)
+    return () => clearInterval(interval)
+  }, [])
+
+  useEffect(() => () => { if (bannerTimer.current) clearTimeout(bannerTimer.current) }, [])
+
+  const freshIds = Object.keys(fresh)
+  const clearFresh = (id: string) => setFresh(prev => {
+    if (!(id in prev)) return prev
+    const next = { ...prev }
+    delete next[id]
+    return next
+  })
+  const focusNew = () => {
+    const id = banner[0] ?? freshIds[0]
+    const element = id ? cardRefs.current[id] : null
+    element?.scrollIntoView({ behavior: animations ? 'smooth' : 'auto', block: 'center' })
+    setBanner([])
+  }
+
+  return <div className={`kitchen-screen ${animations ? 'kds-animations' : ''}`}>
+    <div className="page-heading compact-heading"><div><span className="eyebrow wine-text">PANTALLA DE PRODUCCIÓN</span><h2>Barra y cocina</h2><p>Marca cada artículo al terminar. Las comandas nuevas se resaltan solas.</p></div><div className="kitchen-tools"><button className={`sound-button ${sound ? 'sound-on' : ''}`} onClick={onToggleSound} aria-pressed={sound}><Bell size={17}/><span>{sound ? 'Aviso sonoro' : 'Activar aviso'}</span></button><button className={`sound-button ${animations ? 'sound-on' : ''}`} onClick={onToggleAnimations} aria-pressed={animations}><Sparkles size={17}/><span>{animations ? 'Animaciones' : 'Sin animaciones'}</span></button></div></div>
+    <div className="kitchen-toolbar"><div className="filter-pills">{['Todo', 'Barra', 'Cocina'].map(value => <button key={value} className={filter === value ? 'active' : ''} onClick={() => onFilter(value)}>{value}</button>)}</div><div className="kitchen-stages" role="group" aria-label="Estado de comandas"><button className={!showReady ? 'stage-selected' : ''} onClick={() => onShowReady(false)}><Timer size={16}/> En preparación <b>{pending}</b></button><button className={showReady ? 'stage-selected stage-ready' : ''} onClick={() => onShowReady(true)}><CheckCircleIcon/> Listas <b>{ready}</b></button></div></div>
+    {banner.length > 0 && <button className="kds-banner" onClick={focusNew}><Bell size={20}/><span><b>{banner.length} comanda{banner.length === 1 ? '' : 's'} nueva{banner.length === 1 ? '' : 's'}</b><small>Pulsa para ir a la comanda</small></span><ChevronDown size={22}/></button>}
+    {!tickets.length ? <div className="large-empty kitchen-empty"><span>{showReady ? <PackageCheck size={22}/> : <ChefHat size={22}/>}</span><h3>{showReady ? 'No hay tickets listos' : 'Pase despejado'}</h3><p>{showReady ? 'Los tickets preparados aparecerán aquí hasta retirarlos del pase.' : 'Las nuevas comandas aparecen aquí en cuanto se envían desde sala.'}</p></div> : <div className={`kitchen-grid ${showReady ? 'ready-grid' : ''}`}>{tickets.map(order => {
+      const totalSeconds = elapsedSeconds(order.createdAt, currentTime)
+      const readySeconds = order.readyAt ? elapsedSeconds(order.readyAt, currentTime) : null
+      const done = order.status === 'ready' ? order.items.length : order.items.filter(item => item.ready).length
+      const progress = Math.round(done / Math.max(1, order.items.length) * 100)
+      const tone = showReady ? { text: 'rgb(120,170,132)', bg: 'rgba(123,175,138,.14)' } : clockTone(totalSeconds)
+      return <article className={`kitchen-ticket ${showReady ? 'kitchen-ticket-ready' : ''} ${fresh[order.id] ? 'kitchen-ticket-new' : ''}`} key={order.id} ref={element => { cardRefs.current[order.id] = element }}>
+        <header className="kitchen-ticket-head"><div className="kitchen-location">{fresh[order.id] && <span className="kds-new-badge">NUEVA</span>}<span className="kitchen-table">{order.location}</span><span className="kitchen-meta">{order.zone} <i/> {order.waiter}</span><span className="kitchen-sent">Enviado {sentTime(order.createdAt) || '—'}</span></div><div className="kitchen-clock" style={{ color: tone.text, backgroundColor: tone.bg }}>{showReady ? <CheckCheck size={18}/> : <Clock3 size={18}/>}<b>{showReady ? (readySeconds === null ? 'Listo' : `Listo · ${now ? formatClock(readySeconds) : '--:--'}`) : now ? formatClock(totalSeconds) : '--:--'}</b></div></header>
+        <div className="ticket-progress"><span style={{ width: `${progress}%` }}/></div>
+        <div className="kitchen-ticket-summary"><b>{showReady ? 'Ticket completo' : 'Detalle de comanda'}</b><span>{done}/{order.items.length} artículos listos</span></div>
+        <ul className="kitchen-items">{order.items.map(item => { const itemComplete = showReady || Boolean(item.ready); return <li key={item.id} className={itemComplete ? 'kitchen-item-done' : ''}><button disabled={showReady} className="kitchen-item-button" aria-label={`${showReady ? 'Listo' : item.ready ? 'Desmarcar' : 'Marcar lista'} ${item.quantity} ${item.name}`} onClick={() => { clearFresh(order.id); onToggleItem(order, item) }}><span className="kitchen-check">{itemComplete && <Check size={18}/>}</span><span className="kitchen-item-copy"><b>{item.quantity}<i>×</i> {item.name}</b>{(item.modifiers.length > 0 || item.note) && <small>{[...item.modifiers, item.note].filter(Boolean).join(' · ')}</small>}</span></button></li> })}</ul>
+        <footer className="kitchen-ticket-actions">{showReady ? <button className="dispatch-button" onClick={() => { clearFresh(order.id); onServe(order) }}><PackageCheck size={18}/> Entregar y retirar del pase</button> : <button className="complete-button" onClick={() => { clearFresh(order.id); onMarkReady(order) }}><CheckCheck size={18}/> Marcar todo listo</button>}</footer>
+      </article>
+    })}</div>}
+    {freshIds.length > 0 && banner.length === 0 && <button className="kds-new-pill" onClick={focusNew}><Bell size={16}/>{freshIds.length} nueva{freshIds.length === 1 ? '' : 's'} <ChevronDown size={16}/></button>}
+  </div>
+}
+function CheckCircleIcon() { return <span className="check-circle-icon"><Check size={13}/></span> }
