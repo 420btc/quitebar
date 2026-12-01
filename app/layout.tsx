@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import './whatsapp-ai.css'
 
 export const metadata:Metadata={title:'El Quite del Calvario · TPV',description:'Gestión de comandas y TPV local para El Quite del Calvario.',applicationName:'El Quite · TPV',manifest:'/manifest.webmanifest',appleWebApp:{capable:true,statusBarStyle:'black-translucent',title:'El Quite'},icons:{icon:'/icon.svg',apple:'/apple-icon.png'}}
 export const viewport:Viewport={width:'device-width',initialScale:1,maximumScale:1,userScalable:false,themeColor:'#1b1918'}
