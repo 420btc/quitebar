@@ -1,0 +1,5 @@
+import { NextResponse } from 'next/server'
+import { updateState, type Order } from '@/lib/bar-db'
+export const runtime='nodejs'
+export async function POST(request:Request){try{const order=await request.json() as Order;if(!order?.id||!order.location||!Array.isArray(order.items)||!order.items.length)return NextResponse.json({error:'Comanda incompleta'},{status:400});const state=await updateState(s=>{s.orders.unshift(order)});return NextResponse.json(state)}catch{return NextResponse.json({error:'No se pudo crear la comanda'},{status:400})}}
+export async function PATCH(request:Request){try{const {id,status}=await request.json() as {id:string;status:'ready'|'bill'};if(!id||!['ready','bill'].includes(status))return NextResponse.json({error:'Actualización no válida'},{status:400});const state=await updateState(s=>{const i=s.orders.findIndex(o=>o.id===id);if(i<0)return;s.orders[i].status=status;if(status==='bill'){s.history.unshift(s.orders[i]);s.orders.splice(i,1)}});return NextResponse.json(state)}catch{return NextResponse.json({error:'No se pudo actualizar'},{status:400})}}
