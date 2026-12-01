@@ -3,7 +3,7 @@ import { updateState, type Order, type OrderItem, type Product } from '@/lib/bar
 
 export const runtime='nodejs'
 type Area='barra'|'cocina'
-type OrderUpdate={id:string;status?:'ready'|'bill';action?:'item'|'ready'|'serve'|'bill'|'area';itemId?:string;ready?:boolean;area?:Area}
+type OrderUpdate={id:string;status?:'ready'|'bill';action?:'item'|'ready'|'serve'|'bill'|'area';itemId?:string;ready?:boolean;area?:Area;payment?:string}
 const foodCategories=['Pitufos','Churros','Tostadas']
 function itemArea(item:OrderItem,products:Product[]):Area{
  const product=products.find(entry=>entry.id===item.productId)??products.find(entry=>entry.name.toLowerCase()===item.name.toLowerCase())
@@ -54,7 +54,12 @@ export async function PATCH(request:Request){
    }else if(update.action==='serve'){
     if(order.status==='ready'){order.served=true;order.servedAt=new Date().toISOString()}else{invalidTransition=true}
    }else if(update.action==='bill'||update.status==='bill'){
-    order.status='bill';s.history.unshift(order);s.orders.splice(index,1)
+    order.status='bill'
+    order.closedAt=new Date().toISOString()
+    order.payment=update.payment??order.payment??'Contado'
+    order.ticketNumber=order.ticketNumber??((s.ticketSeq??0)+1)
+    s.ticketSeq=Math.max(s.ticketSeq??0,order.ticketNumber)
+    s.history.unshift(order);s.orders.splice(index,1)
    }
   })
   if(notFound)return NextResponse.json({error:'Comanda o artículo no encontrado'},{status:404})

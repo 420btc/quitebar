@@ -3,10 +3,10 @@ import path from 'node:path'
 
 export type Product = { id: string; name: string; category: string; price: number; available: boolean }
 export type OrderItem = { id: string; productId: string; name: string; quantity: number; price: number; modifiers: string[]; note?: string; ready?: boolean }
-export type Order = { id: string; location: string; zone: string; waiter: string; createdAt: string; readyAt?: string; servedAt?: string; served?: boolean; status: 'active' | 'ready' | 'bill'; items: OrderItem[] }
+export type Order = { id: string; location: string; zone: string; waiter: string; createdAt: string; readyAt?: string; servedAt?: string; served?: boolean; status: 'active' | 'ready' | 'bill'; items: OrderItem[]; ticketNumber?: number; closedAt?: string; payment?: string }
 export type Favorite = { name: string; usual: string[] }
 export type WaiterPrefs = { zoneOrder: string[]; categoryOrder: string[]; extras: boolean; ticketFirst: boolean }
-export type BarState = { updatedAt: string; products: Product[]; locations: string[]; favorites: Favorite[]; orders: Order[]; history: Order[]; prefs?: Record<string, WaiterPrefs>; favoritesSynced?: boolean }
+export type BarState = { updatedAt: string; products: Product[]; locations: string[]; favorites: Favorite[]; orders: Order[]; history: Order[]; prefs?: Record<string, WaiterPrefs>; favoritesSynced?: boolean; ticketSeq?: number }
 
 const filePath = path.join(process.cwd(), 'data', 'bar-db.json')
 const redisUrl = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL

@@ -678,3 +678,133 @@ html,body{max-width:100%}
  .area-button{min-height:40px;font-size:12px;gap:4px;padding:0 6px}
  .area-button svg{width:13px;height:13px}
 }
+/* ── Tutorial guiado tipo juego ── */
+.tour-blocker{position:fixed;inset:0;z-index:59;background:transparent}
+.tour-spot{position:fixed;z-index:60;border-radius:16px;box-shadow:0 0 0 9999px rgba(8,7,7,.8);pointer-events:none;transition:top .32s ease,left .32s ease,width .32s ease,height .32s ease}
+.tour-card{position:fixed;left:12px;right:12px;bottom:24px;z-index:61;max-width:460px;margin:0 auto;padding:18px;border:1px solid rgba(226,184,192,.28);border-radius:18px;background:linear-gradient(160deg,#2b2423,#1d1b1a 75%);color:#f2eeeb;box-shadow:0 26px 80px rgba(0,0,0,.62);animation:tourCardIn .3s ease-out}
+.tour-card-top{top:14px;bottom:auto}
+.tour-card>.eyebrow{color:#d79ba5}
+.tour-card h3{font:24px Georgia,serif;margin:8px 0;color:#f5f1ee}
+.tour-card p{margin:0;color:#c4bdb7;font-size:15px;line-height:1.6;min-height:70px}
+.tour-progress{display:flex;gap:5px;margin:16px 0 12px;flex-wrap:wrap}
+.tour-progress i{width:18px;height:4px;border-radius:9px;background:#4b4240}
+.tour-progress i.current{width:34px;background:#b86a79}
+.tour-progress i.completed{background:#7baf8a}
+.tour-actions{display:flex;align-items:center;gap:8px}
+.tour-actions .secondary-button{flex:none;min-height:44px}
+.tour-actions .primary-action{width:auto;flex:1;min-height:44px;justify-content:center;gap:6px}
+.tour-exit{border:0;background:transparent;color:#a9a29c;font-size:14px;font-weight:600;min-height:44px;padding:0 8px}
+.tour-exit:hover{color:#f0d6da}
+.tutorial-start{margin:0 0 16px}
+.tutorial-start-button{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border:1px solid rgba(183,111,126,.5);border-radius:16px;background:linear-gradient(135deg,rgba(140,47,67,.3),rgba(140,47,67,.08));color:#f5e7ea;text-align:left}
+.tutorial-start-button:hover{border-color:#c98a97;background:linear-gradient(135deg,rgba(140,47,67,.4),rgba(140,47,67,.14))}
+.tutorial-start-icon{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:50%;background:#8c2f43;color:#fff}
+.tutorial-start-button>span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.tutorial-start-button b{font-size:18px}
+.tutorial-start-button small{color:#cdb6ba;font-size:13px;line-height:1.4}
+.tutorial-start-button>svg{flex:none;color:#d79ba5}
+@keyframes tourCardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.light-mode .tour-card{background:linear-gradient(160deg,#fff,#f4eeec);color:#262321}
+.light-mode .tour-card h3{color:#262321}
+.light-mode .tour-card p{color:#5d5651}
+.light-mode .tour-card>.eyebrow{color:#8c2f43}
+.light-mode .tour-progress i{background:#e2d9d6}
+.light-mode .tour-progress i.current{background:#8c2f43}
+.light-mode .tour-exit{color:#7d736e}
+.light-mode .tour-spot{box-shadow:0 0 0 9999px rgba(20,18,17,.7)}
+.light-mode .tutorial-start-button{background:linear-gradient(135deg,rgba(140,47,67,.12),rgba(140,47,67,.04));color:#4a242c}
+.light-mode .tutorial-start-button small{color:#7d6569}
+@media(max-width:760px){
+ .tour-card{left:10px;right:10px;bottom:calc(96px + env(safe-area-inset-bottom));padding:15px;max-width:none}
+ .tour-card-top{top:12px;bottom:auto}
+ .tour-card h3{font-size:21px;margin:6px 0}
+ .tour-card p{font-size:14px;min-height:84px}
+ .tour-actions .secondary-button{min-height:48px}
+ .tour-actions .primary-action{min-height:48px;font-size:16px}
+ .tour-exit{min-height:48px;font-size:15px}
+ .tutorial-start-button{padding:14px}
+ .tutorial-start-button b{font-size:17px}
+}
+/* ── Historial de tickets y ticket imprimible ── */
+.tickets-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 14px}
+.tickets-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tickets-filters>button{min-height:46px;padding:0 16px;border:1px solid var(--divider);border-radius:10px;background:var(--surface-2);color:var(--soft-text);font-size:15px;font-weight:700}
+.tickets-filters>button.active{background:#8c2f43;border-color:#8c2f43;color:#f9edef}
+.tickets-date{display:flex;align-items:center;min-height:46px;padding:0 10px;border:1px solid var(--divider);border-radius:10px;background:var(--surface-2)}
+.tickets-date input{border:0;outline:none;background:transparent;color:var(--main-text);font-size:14px;min-height:44px}
+.tickets-toolbar .search-box{flex:1;min-width:200px;max-width:340px;height:46px}
+.tickets-toolbar .search-box input{width:100%;font-size:15px}
+.tickets-summary{display:flex;gap:22px;flex-wrap:wrap;margin:0 0 14px;color:var(--soft-text);font-size:14px}
+.tickets-summary b{color:var(--main-text);font-size:17px}
+.ticket-list{display:flex;flex-direction:column;gap:8px}
+.ticket-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto 22px;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--divider);border-radius:12px;background:var(--surface);color:var(--main-text);text-align:left}
+.ticket-row:hover{border-color:rgba(183,111,126,.55);background:var(--surface-2)}
+.ticket-row-number{display:grid;place-items:center;min-height:40px;padding:0 6px;border-radius:9px;background:rgba(140,47,67,.2);color:#f0c3cb;font:700 14px Georgia,serif;font-variant-numeric:tabular-nums}
+.ticket-row-main{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ticket-row-main b{font:18px Georgia,serif}
+.ticket-row-main small{color:var(--soft-text);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ticket-row-items{color:var(--soft-text);font-size:13px;white-space:nowrap}
+.ticket-row-total{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ticket-row-icon{color:#d49aa4;flex:none}
+.tickets-more{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-height:60px;margin-top:4px;padding:10px;border:1px dashed rgba(123,175,138,.5);border-radius:12px;background:var(--surface-2);color:#9bd1a9;font-size:15px;font-weight:700}
+.tickets-more small{color:var(--soft-text);font-size:12px}
+.tickets-end{text-align:center;color:var(--soft-text);font-size:12px;padding:12px 0 0}
+/* Modal del ticket */
+.receipt-overlay{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,7,7,.72);backdrop-filter:blur(5px);overflow:auto}
+.receipt-panel{display:flex;flex-direction:column;width:min(100%,400px);max-height:92vh;border:1px solid rgba(226,184,192,.25);border-radius:18px;background:var(--page);box-shadow:0 30px 90px rgba(0,0,0,.55);overflow:hidden}
+.receipt-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--divider);background:var(--surface)}
+.receipt-panel-head b{display:block;margin-top:4px;font:20px Georgia,serif;color:var(--main-text)}
+.receipt-close{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--divider);border-radius:9px;background:var(--surface-2);color:var(--main-text)}
+.receipt-scroll{overflow:auto;padding:18px;display:flex;justify-content:center;background:var(--page)}
+.receipt-panel-foot{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--divider);background:var(--surface)}
+.receipt-panel-foot .secondary-button{flex:none}
+.receipt-panel-foot .primary-action{width:auto;flex:1;justify-content:center;gap:7px}
+/* Ticket */
+.receipt-print-area{width:300px;max-width:100%}
+.receipt{width:100%;padding:20px 18px;border-radius:4px;background:#fffdf8;color:#171412;font:13px/1.45 'Courier New',Courier,monospace;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+.receipt-brand{display:flex;flex-direction:column;align-items:center;line-height:1;margin-bottom:10px}
+.receipt-brand strong{font:italic 800 40px Georgia,serif;letter-spacing:-1.5px}
+.receipt-brand span{font-size:14px;font-weight:700;letter-spacing:5px;margin-top:4px}
+.receipt-business{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;text-align:center}
+.receipt-gap{height:12px}
+.receipt-meta{display:flex;flex-direction:column;gap:1px;font-size:11.5px}
+.receipt-location{margin:8px 0 4px;font-size:13px;font-weight:700;letter-spacing:.5px}
+.receipt-table-head{display:grid;grid-template-columns:1fr 52px 52px;gap:4px;font-size:11px;font-weight:700;text-align:right}
+.receipt-table-head span:first-child{text-align:left}
+.receipt-rule{border-top:1px dashed #7d7670;margin:4px 0 6px}
+.receipt-lines{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.receipt-line{display:grid;grid-template-columns:1fr 52px 52px;gap:4px;text-align:right}
+.receipt-line-name{text-align:left;overflow-wrap:anywhere}
+.receipt-line-name small{font-size:10px;color:#514b46}
+.receipt-total{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-size:21px;font-weight:800}
+.receipt-tax{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:11px}
+.receipt-total-method{margin-top:3px;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.receipt-footer{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:14px;font-size:10px;text-align:center;letter-spacing:.4px}
+.light-mode .receipt-overlay{background:rgba(24,20,19,.55)}
+@media(max-width:760px){
+ .tickets-toolbar{gap:8px}
+ .tickets-filters>button{min-height:48px;padding:0 13px;font-size:14px}
+ .tickets-date{min-height:48px}
+ .tickets-toolbar .search-box{max-width:none;flex-basis:100%;height:50px}
+ .ticket-row{grid-template-columns:56px minmax(0,1fr) auto;gap:10px;padding:11px}
+ .ticket-row-items{display:none}
+ .ticket-row-icon{display:none}
+ .ticket-row-total{grid-column:3;grid-row:1}
+ .receipt-overlay{padding:10px;align-items:flex-end}
+ .receipt-panel{max-height:94vh;border-radius:16px 16px 0 0;width:100%}
+ .receipt-scroll{padding:12px}
+ .receipt-print-area{width:min(100%,320px)}
+ .receipt-panel-foot .primary-action{min-height:50px;font-size:16px}
+ .receipt-panel-foot .secondary-button{min-height:50px}
+}
+@media print{
+ body *{visibility:hidden!important}
+ .receipt-print-area,.receipt-print-area *{visibility:visible!important}
+ .receipt-print-area{position:absolute!important;left:0!important;top:0!important;width:80mm!important;max-width:none!important;padding:0!important;margin:0!important}
+ .receipt{width:100%!important;padding:2mm!important;border-radius:0!important;box-shadow:none!important;background:#fff!important}
+ .receipt-overlay{position:static!important;background:none!important;padding:0!important;backdrop-filter:none!important;display:block!important}
+ .receipt-panel{max-width:none!important;max-height:none!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;overflow:visible!important;width:auto!important}
+ .receipt-panel-head,.receipt-panel-foot{display:none!important}
+ .receipt-scroll{overflow:visible!important;padding:0!important;display:block!important;background:none!important}
+}
+@page{size:80mm auto;margin:3mm}
