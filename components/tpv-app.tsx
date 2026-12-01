@@ -42,6 +42,30 @@ function DonutChart({parts}:{parts:{name:string;qty:number;color:string}[]}){
   <ul className="donut-legend">{parts.map(part=><li key={part.name}><i style={{background:part.color}}/><span>{part.name}</span><b>{part.qty}</b></li>)}</ul>
  </div>
 }
+function MiniDonut({percent}:{percent:number}){
+ const radius=24
+ const circumference=2*Math.PI*radius
+ const length=Math.max(0,Math.min(1,percent))*circumference
+ return <div className="mini-donut">
+  <svg viewBox="0 0 60 60" aria-hidden="true">
+   <circle cx="30" cy="30" r={radius} className="mini-track"/>
+   <circle cx="30" cy="30" r={radius} fill="none" stroke="#d46a7d" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${length} ${circumference-length}`} transform="rotate(-90 30 30)"/>
+  </svg>
+  <b>{Math.round(percent*100)}%</b>
+ </div>
+}
+function Sparkline({values}:{values:number[]}){
+ const width=220,height=48,pad=3
+ const max=Math.max(1,...values)
+ const step=values.length>1?(width-pad*2)/(values.length-1):0
+ const points=values.map((value,index)=>({x:pad+index*step,y:height-pad-(value/max)*(height-pad*2)}))
+ const line=points.map((point,index)=>`${index===0?'M':'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ')
+ const area=points.length?`M${points[0].x.toFixed(1)} ${height} ${points.map(point=>`L${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ')} L${points[points.length-1].x.toFixed(1)} ${height} Z`:''
+ return <svg className="spark" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden="true">
+  {area&&<path d={area} fill="#d46a7d" opacity=".14"/>}
+  <path d={line} fill="none" stroke="#d46a7d" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/>
+ </svg>
+}
 const starter:BarState={updatedAt:'',products:[],locations:[],favorites:[],orders:[],history:[]}
 const sampleChat=`24/11/26, 8:41 - Rosi Merle: S4\nP ac caliente\nP mixto ac\nCafes\n\n24/11/26, 8:47 - Camarero barra: BARRA\n2 CHURROS\n\n24/11/26, 8:53 - Camarero sala: 6 S\nP. YORK PLANCHA QUESO BLANCO CATALANA\n\n01/12/26, 9:18 - Rosi Merle: S7\n2 mitad frío\n1 sombra\n\n2 churros\n1 pitufo pollo\n\n01/12/26, 9:25 - Camarero sala: CANTAORA\n1 nube\n1 pitufo york catalana`
 function money(n:number){return new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n)}
@@ -57,7 +81,7 @@ function parseChat(text:string, products:Product[]):(Order & {rawWaiter:string})
 }
 
 export function TpvApp(){
- const [data,setData]=useState<BarState>(starter);const [clock,setClock]=useState(Date.now());const previousOrderIds=useRef<string[]>([]);const [view,setView]=useState<View>('Sala / TPV');const [zone,setZone]=useState('Salón');const [selected,setSelected]=useState('S1');const [waiter,setWaiter]=useState('Topete');const [category,setCategory]=useState('Todo');const [query,setQuery]=useState('');const [cart,setCart]=useState<OrderItem[]>([]);const [mods,setMods]=useState<string[]>([]);const [note,setNote]=useState('');const [dark,setDark]=useState(true);const [toast,setToast]=useState('');const [importText,setImportText]=useState('');const [imported,setImported]=useState<ParsedOrder[]>([]);const [importStep,setImportStep]=useState(1);const [reviewTab,setReviewTab]=useState('Comandas');const [importMode,setImportMode]=useState<'merge'|'replace'>('merge');const [analysisSummary,setAnalysisSummary]=useState<ImportSummary|null>(null);const [isAnalyzing,setIsAnalyzing]=useState(false);const [analysisError,setAnalysisError]=useState('');const [filter,setFilter]=useState('Todo');const [kitchenShowReady,setKitchenShowReady]=useState(false);const [toolsOpen,setToolsOpen]=useState(false);const [sound,setSound]=useState(false);const [search,setSearch]=useState('');const [prefsOpen,setPrefsOpen]=useState(false);const [statsPeriod,setStatsPeriod]=useState('Hoy');const [chartType,setChartType]=useState<ChartType>('Línea');const [statsGranularity,setStatsGranularity]=useState<Granularity>('15 min')
+ const [data,setData]=useState<BarState>(starter);const [clock,setClock]=useState(Date.now());const previousOrderIds=useRef<string[]>([]);const [view,setView]=useState<View>('Sala / TPV');const [zone,setZone]=useState('Salón');const [selected,setSelected]=useState('S1');const [waiter,setWaiter]=useState('Topete');const [category,setCategory]=useState('Todo');const [query,setQuery]=useState('');const [cart,setCart]=useState<OrderItem[]>([]);const [mods,setMods]=useState<string[]>([]);const [note,setNote]=useState('');const [dark,setDark]=useState(true);const [toast,setToast]=useState('');const [importText,setImportText]=useState('');const [imported,setImported]=useState<ParsedOrder[]>([]);const [importStep,setImportStep]=useState(1);const [reviewTab,setReviewTab]=useState('Comandas');const [importMode,setImportMode]=useState<'merge'|'replace'>('merge');const [analysisSummary,setAnalysisSummary]=useState<ImportSummary|null>(null);const [isAnalyzing,setIsAnalyzing]=useState(false);const [analysisError,setAnalysisError]=useState('');const [filter,setFilter]=useState('Todo');const [kitchenShowReady,setKitchenShowReady]=useState(false);const [toolsOpen,setToolsOpen]=useState(false);const [sound,setSound]=useState(false);const [search,setSearch]=useState('');const [prefsOpen,setPrefsOpen]=useState(false);const [statsPeriod,setStatsPeriod]=useState('Hoy');const [chartType,setChartType]=useState<ChartType>('Línea');const [statsGranularity,setStatsGranularity]=useState<Granularity>('15 min');const [productSort,setProductSort]=useState<'Unidades'|'Ingresos'>('Unidades')
  const refresh=useCallback(async()=>{try{const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)return;const next=await r.json() as BarState;setData(old=>old.updatedAt===next.updatedAt?old:next)}catch{}},[])
  useEffect(()=>{void refresh();const id=setInterval(()=>void refresh(),2000);return()=>clearInterval(id)},[refresh])
  useEffect(()=>{if('serviceWorker' in navigator)void navigator.serviceWorker.register('/sw.js').catch(()=>{})},[])
@@ -96,6 +120,7 @@ export function TpvApp(){
  const avg=statsOrders.length?revenue/statsOrders.length:0
  const productStats=(()=>{const map=new Map<string,{name:string;category:string;qty:number;revenue:number;hours:Record<number,number>}>();for(const order of statsOrders){const hour=new Date(order.createdAt).getHours();for(const item of order.items){const category=data.products.find(product=>product.id===item.productId)?.category??'Otros';const entry=map.get(item.name)??{name:item.name,category,qty:0,revenue:0,hours:{}};entry.qty+=item.quantity;entry.revenue+=item.price*item.quantity;entry.hours[hour]=(entry.hours[hour]??0)+item.quantity;map.set(item.name,entry)}}return [...map.values()].map(entry=>{const best=Object.entries(entry.hours).sort((a,b)=>b[1]-a[1])[0];return{...entry,bestHour:best?Number(best[0]):null}}).sort((a,b)=>b.qty-a.qty)})()
  const totalUnits=productStats.reduce((sum,entry)=>sum+entry.qty,0)
+ const displayProducts=[...productStats].sort((a,b)=>productSort==='Ingresos'?b.revenue-a.revenue:b.qty-a.qty).slice(0,12)
  const categoryStats=(()=>{const map=new Map<string,number>();for(const entry of productStats)map.set(entry.category,(map.get(entry.category)??0)+entry.qty);return [...map.entries()].map(([name,qty],index)=>({name,qty,color:chartPalette[index%chartPalette.length]??chartPalette[0]})).sort((a,b)=>b.qty-a.qty)})()
  const waiterStats=(()=>{const map=new Map<string,{orders:number;revenue:number}>();for(const order of statsOrders){const entry=map.get(order.waiter)??{orders:0,revenue:0};entry.orders+=1;entry.revenue+=total(order.items);map.set(order.waiter,entry)}return [...map.entries()].map(([name,value])=>({name,...value})).sort((a,b)=>b.revenue-a.revenue)})()
  const chartData=(()=>{
@@ -182,12 +207,12 @@ export function TpvApp(){
      <section className="analytics-card"><div className="analytics-title"><div><span className="eyebrow">EQUIPO</span><h3>Por camarero</h3></div><small>{waiterStats.length} personas</small></div><div className="waiter-stats">{waiterStats.map(entry=><div key={entry.name}><span>{entry.name}</span><strong>{money(entry.revenue)}</strong><small>{entry.orders} comandas</small><div className="progress-track"><i style={{width:`${(entry.revenue/Math.max(1,waiterStats[0]?.revenue??1))*100}%`}}/></div></div>)}{!waiterStats.length&&<p className="empty-inline">Sin comandas cerradas todavía.</p>}</div></section>
     </div>
     <section className="analytics-card products-card">
-     <div className="analytics-title"><div><span className="eyebrow">POR PRODUCTO</span><h3>Volumen y mejor hora</h3></div><small>{productStats.length} productos · {totalUnits} uds</small></div>
-     <div className="product-stats">
-      <div className="product-stats-head"><span>PRODUCTO</span><span>UNIDADES</span><span>VENTAS</span><span>MEJOR HORA</span></div>
-      {productStats.map(entry=><div className="product-stats-row" key={entry.name}><span className="ps-name"><i style={{background:categoryColors[entry.category]??categoryColors.Otros}}/><b>{entry.name}</b><small>{entry.category}</small></span><b>{entry.qty}</b><b>{money(entry.revenue)}</b><span>{entry.bestHour===null?'—':`${String(entry.bestHour).padStart(2,'0')}:00`}</span></div>)}
-      {!productStats.length&&<p className="empty-inline">Todavía no hay ventas en este periodo.</p>}
-     </div>
+     <div className="analytics-title"><div><span className="eyebrow">POR PRODUCTO</span><h3>Los que más salen</h3></div><div className="sales-tools"><small>{productStats.length} productos · Top {displayProducts.length}</small><div className="chart-options" role="group" aria-label="Ordenar productos">{(['Unidades','Ingresos'] as const).map(option=><button key={option} className={productSort===option?'active':''} onClick={()=>setProductSort(option)}>{option}</button>)}</div></div></div>
+     {displayProducts.length?<div className="product-cards">{displayProducts.map((entry,index)=>{const share=totalUnits?entry.qty/totalUnits:0;const hourly=Array.from({length:24},(_,hour)=>entry.hours[hour]??0);const color=categoryColors[entry.category]??categoryColors.Otros;return <article className="product-card-stat" key={entry.name}>
+      <header><span className="ps-rank">{String(index+1).padStart(2,'0')}</span><div className="ps-title"><b>{entry.name}</b><small><i style={{background:color}}/>{entry.category}</small></div><MiniDonut percent={share}/></header>
+      <div className="ps-metrics"><div><span>Unidades</span><b>{entry.qty}</b></div><div><span>Ventas</span><b>{money(entry.revenue)}</b></div><div><span>Mejor hora</span><b>{entry.bestHour===null?'—':`${String(entry.bestHour).padStart(2,'0')}:00`}</b></div></div>
+      <div className="ps-spark"><span>Ventas por hora</span><Sparkline values={hourly}/></div>
+     </article>})}</div>:<p className="empty-inline">Todavía no hay ventas en este periodo.</p>}
     </section>
     </>}
      {view==='Tutorial'&&<>

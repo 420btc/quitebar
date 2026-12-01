@@ -304,3 +304,26 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .tv-tip{position:absolute;top:8px;left:10px;z-index:2;padding:6px 10px;border-radius:8px;background:rgba(140,47,67,.94);color:#fdeff1;font-size:13px;font-weight:600;opacity:0;transition:opacity .15s;pointer-events:none}
 .tv-unit{position:absolute;right:10px;bottom:6px;color:var(--soft-text);font-size:12px;font-weight:600;pointer-events:none}
 @media(max-width:760px){.tv-canvas{height:260px}}
+/* ── Tarjetas de producto ── */
+.product-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:16px}
+.product-card-stat{display:flex;flex-direction:column;gap:12px;padding:16px;border:1px solid var(--divider);border-radius:16px;background:linear-gradient(180deg,var(--surface-2),var(--surface));transition:border-color .15s,transform .15s}
+.product-card-stat:hover{border-color:rgba(183,111,126,.5);transform:translateY(-2px)}
+.product-card-stat header{display:flex;align-items:center;gap:12px}
+.ps-rank{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:12px;background:rgba(140,47,67,.24);color:#f0c3cb;font:700 15px Georgia,serif}
+.ps-title{flex:1;min-width:0}
+.ps-title b{display:block;font-size:18px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ps-title small{display:flex;align-items:center;gap:7px;margin-top:5px;color:var(--soft-text);font-size:13px}
+.ps-title small i{width:10px;height:10px;border-radius:3px;flex:none}
+.mini-donut{position:relative;flex:none;width:64px;height:64px}
+.mini-donut svg{display:block;width:100%;height:100%}
+.mini-track{fill:none;stroke:var(--surface-3);stroke-width:7}
+.mini-donut b{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--main-text)}
+.ps-metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--divider);border-bottom:1px solid var(--divider)}
+.ps-metrics span{display:block;color:var(--soft-text);font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.ps-metrics b{display:block;margin-top:5px;font-size:20px;font-variant-numeric:tabular-nums}
+.ps-spark{display:flex;flex-direction:column;gap:6px}
+.ps-spark>span{color:var(--soft-text);font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase}
+.spark{display:block;width:100%;height:48px;overflow:visible}
+.light-mode .product-card-stat{background:linear-gradient(180deg,#fff,var(--surface-2))}
+.light-mode .ps-rank{background:rgba(140,47,67,.12);color:#8c2f43}
+@media(max-width:760px){.product-cards{grid-template-columns:1fr}.ps-metrics b{font-size:19px}}

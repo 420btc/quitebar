@@ -1,147 +1,123 @@
 <div align="center">
-  <img src="public/icon.svg" alt="El Quite del Calvario" width="88" height="88" />
+  <img src="public/icon.svg" alt="El Quite del Calvario" width="96" height="96" />
   <h1>El Quite del Calvario · TPV</h1>
-  <p><strong>Un punto de venta ágil para sala, barra y cocina.</strong></p>
-  <p>Comandas, carta, seguimiento de preparación e importación asistida de pedidos desde exportaciones de WhatsApp.</p>
+  <p><strong>De «¿qué era la S4?» al ticket en cocina en tres toques.</strong></p>
+  <p>TPV de sala, barra y cocina con importación de comandas desde WhatsApp.</p>
 </div>
 
 <p align="center">
-  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-black?logo=next.js&logoColor=white" />
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000?logo=next.js&logoColor=white" />
   <img alt="React 19" src="https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white" />
   <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.7-3178c6?logo=typescript&logoColor=white" />
-  <img alt="Vercel Analytics" src="https://img.shields.io/badge/Analytics-Vercel-black?logo=vercel&logoColor=white" />
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind-4-06b6d4?logo=tailwindcss&logoColor=white" />
+  <img alt="Upstash Redis" src="https://img.shields.io/badge/Upstash-Redis-00e9a3?logo=redis&logoColor=white" />
+  <img alt="DeepSeek" src="https://img.shields.io/badge/DeepSeek-AI-4d6bfe" />
+  <img alt="Vercel" src="https://img.shields.io/badge/Deploy-Vercel-000?logo=vercel&logoColor=white" />
 </p>
 
 ---
 
-## Qué incluye
+## El problema
 
-- **TPV para sala:** selección de mesa o zona, carta por categorías, modificadores y notas por comanda.
-- **Barra y cocina:** vista de preparación, marcado de artículos listos y seguimiento del estado de los tickets.
-- **Carta editable:** disponibilidad y precios desde la interfaz.
-- **Habituales:** accesos rápidos para pedidos frecuentes.
-- **Historial y estadísticas:** consulta de comandas cerradas y resumen de actividad.
-- **Importación de WhatsApp:** pega una conversación o exportación `.txt`, revisa el análisis y confirma antes de incorporarlo al historial.
-- **Analítica web:** integración de Vercel Analytics.
-- **Diseño adaptable:** interfaz pensada para pantallas de trabajo y dispositivos móviles.
+En hora punta una comanda se pierde entre papel, avisos de WhatsApp y prisas. El resultado es siempre el mismo: mesas cruzadas, cocina sin saber qué sale primero y un cierre de turno reconstruido de memoria.
+
+## La solución
+
+- **Mesa → comanda en segundos.** Zonas con iconos, mesas grandes y un toque para añadir productos.
+- **Cocina sincronizada.** Los tickets aparecen al instante, con tiempos y marcado artículo a artículo.
+- **WhatsApp convertido en historial.** DeepSeek separa las comandas reales de la conversación y tú revisas antes de guardar.
+- **Cada camarero manda.** Su orden de zonas y categorías se guarda por persona.
+- **Pensado para mayores y niños.** Letra grande, botones amplios, colores por categoría y estado, y textos claros.
+- **Resumen de negocio real.** Línea de ventas tipo trading, temporalidades de 5 minutos a años, rosco por categoría, tarjetas por producto con su minigráfica y ranking de camareros.
 
 ## Tecnologías
 
-- [Next.js 16](https://nextjs.org/) con App Router y runtime Node.js para las rutas de API.
-- [React 19](https://react.dev/) y TypeScript.
-- Tailwind CSS 4 y componentes de interfaz propios.
-- [Vercel Analytics](https://vercel.com/docs/analytics) para métricas de uso.
-- [DeepSeek](https://www.deepseek.com/) mediante la API compatible con OpenAI y Vercel AI SDK para clasificar mensajes de WhatsApp.
-- Almacenamiento actual en un archivo JSON local, explicado en [Persistencia y despliegue](#persistencia-y-despliegue).
+| Capa | Tecnología | Por qué |
+| --- | --- | --- |
+| Interfaz | **Next.js 16** + **React 19** + **TypeScript** | App Router, cliente y servidor en un solo proyecto, tipado estricto. |
+| Diseño | **Tailwind CSS 4** + CSS propio | Modo oscuro/claro, accesibilidad y una estética de bar de barrio. |
+| Gráficas | **TradingView Lightweight Charts 5** | Velas y líneas fluidas, crosshair y tooltip con aspecto financiero. |
+| IA | **DeepSeek** + **Vercel AI SDK** | Clasifica exportaciones de WhatsApp por lotes con reintentos y validación. |
+| Estado | **Upstash Redis** | Persistencia compartida entre dispositivos en producción. |
+| Local | **JSON en disco** | Cero configuración para trabajar en tu ordenador. |
+| Despliegue | **Vercel** | Funciones Node.js y despliegue continuo desde el repositorio. |
 
-## Requisitos
+## Cómo funciona
 
-- Node.js 20 o superior.
-- pnpm 12 (la versión del proyecto está indicada en `package.json`).
-- Una clave de API de DeepSeek para usar el análisis inteligente de WhatsApp.
+```text
+Navegador (React 19)
+   │  /api/state · /api/orders · /api/menu · /api/prefs
+   ▼
+Next.js 16 · runtime Node.js
+   ├── Upstash Redis      → estado compartido en producción
+   ├── data/bar-db.json   → respaldo local en desarrollo
+   ├── DeepSeek           → análisis de chats de WhatsApp
+   └── Validación Zod     → datos limpios antes de guardar
+```
 
-## Empezar en local
+## Arrancar en local
 
 ```bash
 pnpm install
 cp .env.example .env.local
-```
-
-Añade tu clave de DeepSeek a `.env.local`:
-
-```dotenv
-DEEPSEEK_API_KEY=tu_clave_de_deepseek
-```
-
-Después inicia el servidor de desarrollo:
-
-```bash
 pnpm dev
 ```
 
-Abre [http://localhost:3000](http://localhost:3000). La carta y los datos de ejemplo se crean al iniciar la aplicación por primera vez.
-
-### Comprobaciones disponibles
-
-```bash
-pnpm exec tsc --noEmit
-pnpm build
-```
+Abre [http://localhost:3000](http://localhost:3000). La carta inicial se crea sola en el primer arranque.
 
 ## Variables de entorno
 
-| Variable | Obligatoria | Uso |
-| --- | :---: | --- |
-| `DEEPSEEK_API_KEY` | No | Necesaria únicamente para analizar conversaciones de WhatsApp con IA. Configúrala como variable de entorno en Vercel para los entornos donde se use esa función. |
+| Variable | Uso |
+| --- | --- |
+| `DEEPSEEK_API_KEY` | Analizar chats de WhatsApp con IA. |
+| `KV_REST_API_URL` | URL de Upstash Redis (producción). |
+| `KV_REST_API_TOKEN` | Token de Upstash Redis (producción). |
 
-No guardes claves reales en el repositorio. `.env.local` y los demás archivos de entorno están excluidos por Git; usa `.env.example` como plantilla sin secretos.
+Sin las variables de Redis, el TPV usa `data/bar-db.json` en local. En Vercel, conecta **Upstash Redis** desde el Marketplace: las variables se inyectan automáticamente.
 
-Vercel Analytics no requiere que añadas una clave de API. Tras desplegar, habilita Analytics en la configuración del proyecto de Vercel si todavía no está activado.
+## Importar WhatsApp con IA
 
-## Importar conversaciones de WhatsApp
+1. Exporta el chat del grupo **sin archivos multimedia**.
+2. Entra en **Datos y ajustes → Importar WhatsApp** y sube el `.txt`.
+3. La IA separa las comandas, propone mesas y productos y marca las dudas.
+4. Revisa, corrige y confirma: solo entonces se añade al historial.
 
-1. Exporta el chat desde WhatsApp como archivo de texto o copia su contenido.
-2. Abre **Datos y ajustes → Importar WhatsApp** y carga o pega el texto.
-3. El análisis separa automáticamente los mensajes en lotes y busca posibles comandas.
-4. Revisa los artículos, las mesas y las coincidencias con la carta; corrige lo necesario.
-5. Confirma la importación para guardarla en el historial.
+El análisis divide el archivo en lotes, reintenta los que llegan incompletos y tolera pequeños errores de formato. Los resultados siempre son editables antes de importar.
 
-El análisis admite hasta 4.000.000 caracteres de texto por solicitud y procesa los mensajes en lotes. La API impone un máximo de 4,5 MB por solicitud y el análisis de IA puede tardar según el tamaño de la exportación y la disponibilidad de DeepSeek. Los resultados de IA son sugerencias: revísalos antes de confirmar.
-
-## Persistencia y despliegue
-
-**Importante:** en la versión actual, el estado del TPV se guarda en `data/bar-db.json` en el disco local del proceso Node.js. Git ignora esa carpeta para evitar subir datos operativos.
-
-- **Desarrollo local:** los datos suelen mantenerse al detener y volver a iniciar la aplicación mientras conserves el mismo archivo y equipo.
-- **Vercel/serverless:** el disco de una función no es una base de datos persistente ni compartida. No se garantiza que los datos sobrevivan a reinicios o despliegues, y distintas instancias pueden no ver los mismos cambios.
-
-Por tanto, esta implementación de archivos es adecuada para desarrollo y pruebas locales, pero **no debe considerarse almacenamiento fiable para un TPV en producción**. Antes de usarlo con datos reales o varios dispositivos, migra el estado a una base de datos persistente y compartida y añade autenticación/autorización para proteger las rutas de API.
-
-## Estructura del proyecto
-
-```text
-app/
-  api/                  Rutas para estado, carta, mesas, comandas e importación
-  layout.tsx            Metadatos globales y Vercel Analytics
-  page.tsx              Entrada de la aplicación
-components/
-  tpv-app.tsx           Interfaz principal del TPV
-  kitchen-screen.tsx    Pantalla de barra y cocina
-  whatsapp-import-review.tsx
-lib/
-  bar-db.ts             Tipos, estado inicial y persistencia local JSON
-public/                 Iconos, manifiesto y recursos estáticos
-```
-
-## Rutas de API
+## API
 
 | Ruta | Métodos | Función |
 | --- | --- | --- |
-| `/api/state` | `GET`, `PUT` | Leer o reemplazar el estado del TPV. |
-| `/api/orders` | `POST`, `PATCH` | Crear comandas y actualizar su preparación o cierre. |
-| `/api/menu` | Según operación | Consultar o actualizar productos de la carta. |
-| `/api/tables` | Según operación | Gestionar ubicaciones y mesas. |
-| `/api/analyze-whatsapp` | `POST` | Analizar exportaciones mediante DeepSeek. |
-| `/api/import-whatsapp` | `POST` | Incorporar comandas revisadas al historial. |
+| `/api/state` | `GET`, `PUT` | Estado completo del TPV. |
+| `/api/orders` | `POST`, `PATCH` | Crear comandas y avanzar preparación o cierre. |
+| `/api/menu` | `PATCH` | Alta y disponibilidad de productos. |
+| `/api/tables` | `PATCH` | Configuración de mesas y zonas. |
+| `/api/prefs` | `PATCH` | Preferencias de vista por camarero. |
+| `/api/analyze-whatsapp` | `POST` | Análisis del chat con DeepSeek. |
+| `/api/import-whatsapp` | `POST` | Guardar las comandas revisadas en el historial. |
 
-> Las rutas actuales no implementan autenticación. No expongas el servicio públicamente con datos reales hasta añadir control de acceso y almacenamiento persistente.
+## Estructura
+
+```text
+app/
+  api/                  Estado, comandas, carta, ajustes e importación
+  layout.tsx            Metadatos, iconos y Analytics
+components/
+  tpv-app.tsx           Toma de comanda, carta y resumen
+  sales-chart.tsx       Gráfica TradingView
+  kitchen-screen.tsx    Barra y cocina
+  whatsapp-import-review.tsx
+lib/bar-db.ts           Tipos, semilla y persistencia Redis/JSON
+public/                 Iconos, manifiesto e imágenes
+```
 
 ## Despliegue
 
-El proyecto está preparado para desplegarse como aplicación Next.js en Vercel:
-
 1. Importa el repositorio en Vercel.
-2. Añade `DEEPSEEK_API_KEY` si necesitas la importación inteligente.
-3. Despliega y activa Vercel Analytics en el proyecto.
-4. Antes de operar con datos reales, sustituye el almacenamiento JSON local por una base de datos persistente y protege las API.
-
-## Contribuir
-
-1. Crea una rama para tu cambio.
-2. Instala dependencias con `pnpm install`.
-3. Ejecuta `pnpm exec tsc --noEmit` y prueba el flujo modificado en local.
-4. Abre un pull request con un resumen y los pasos de prueba.
+2. Conecta **Upstash Redis** y añade `DEEPSEEK_API_KEY`.
+3. Despliega: el estado se guarda en Redis y se comparte entre dispositivos.
+4. Activa Vercel Analytics si quieres métricas de uso.
 
 ---
 
-Hecho para que el servicio de El Quite vaya al ritmo de la sala.
+Hecho para que la sala, la barra y la cocina vayan al mismo ritmo.
