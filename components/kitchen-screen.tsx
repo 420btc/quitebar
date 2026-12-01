@@ -1,12 +1,13 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Bell, Check, CheckCheck, ChefHat, ChevronDown, Clock3, PackageCheck, Sparkles, Timer } from 'lucide-react'
+import { Bell, Calendar, Check, CheckCheck, ChefHat, ChevronDown, Clock3, History, PackageCheck, Sparkles, Timer, X } from 'lucide-react'
 import type { Order, OrderItem, Product } from '@/lib/bar-db'
 
 const foodCategories = ['Pitufos', 'Churros', 'Tostadas']
 type Props = {
   orders: Order[]
+  history: Order[]
   products: Product[]
   clock: number
   filter: string
@@ -32,6 +33,9 @@ function sentTime(from: string) {
   const date = new Date(from)
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
+function isoDay(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+}
 type Tone = { text: string; bg: string }
 function mix(from: [number, number, number], to: [number, number, number], amount: number): [number, number, number] {
   const ratio = Math.min(1, Math.max(0, amount))
@@ -53,14 +57,26 @@ function clockTone(seconds: number): Tone {
   return { text: `rgb(${mix(amberText, redText, ratio).join(',')})`, bg: `rgba(${mix(amberBg, redBg, ratio).join(',')},.18)` }
 }
 
-export function KitchenScreen({ orders, products, clock, filter, onFilter, showReady, onShowReady, sound, onToggleSound, animations, onToggleAnimations, onMarkReady, onServe, onToggleItem }: Props) {
+export function KitchenScreen({ orders, history, products, clock, filter, onFilter, showReady, onShowReady, sound, onToggleSound, animations, onToggleAnimations, onMarkReady, onServe, onToggleItem }: Props) {
   const [now, setNow] = useState(0)
+  const [showHistory, setShowHistory] = useState(false)
+  const [historyLimit, setHistoryLimit] = useState(25)
+  const [historyDate, setHistoryDate] = useState('')
   useEffect(() => {
     setNow(Date.now())
     const interval = setInterval(() => setNow(Date.now()), 1000)
     return () => clearInterval(interval)
   }, [])
   const currentTime = now || clock
+  const todayIso = isoDay(new Date(currentTime))
+  const yesterday = new Date(currentTime)
+  yesterday.setDate(yesterday.getDate() - 1)
+  const yesterdayIso = isoDay(yesterday)
+  const activeDate = historyDate || todayIso
+  const allHistory = [...orders.filter(order => order.served), ...history].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+  const historyOrders = allHistory.filter(order => isoDay(new Date(order.createdAt)) === activeDate)
+  const todayCount = allHistory.filter(order => isoDay(new Date(order.createdAt)) === todayIso).length
+  const changeHistoryDate = (value: string) => { setHistoryDate(value); setHistoryLimit(25) }
   const scoped = orders.filter(order => filter === 'Todo' || (filter === 'Barra' ? !order.items.some(item => foodCategories.includes(products.find(product => product.id === item.productId)?.category ?? '')) : order.items.some(item => foodCategories.includes(products.find(product => product.id === item.productId)?.category ?? ''))))
   const tickets = scoped.filter(order => showReady ? order.status === 'ready' && !order.served : order.status === 'active')
   const pending = scoped.filter(order => order.status === 'active').length
@@ -123,7 +139,7 @@ export function KitchenScreen({ orders, products, clock, filter, onFilter, showR
   }
 
   return <div className={`kitchen-screen ${animations ? 'kds-animations' : ''}`}>
-    <div className="page-heading compact-heading"><div><span className="eyebrow wine-text">PANTALLA DE PRODUCCIÓN</span><h2>Barra y cocina</h2><p>Marca cada artículo al terminar. Las comandas nuevas se resaltan solas.</p></div><div className="kitchen-tools"><button className={`sound-button ${sound ? 'sound-on' : ''}`} onClick={onToggleSound} aria-pressed={sound}><Bell size={17}/><span>{sound ? 'Aviso sonoro' : 'Activar aviso'}</span></button><button className={`sound-button ${animations ? 'sound-on' : ''}`} onClick={onToggleAnimations} aria-pressed={animations}><Sparkles size={17}/><span>{animations ? 'Animaciones' : 'Sin animaciones'}</span></button></div></div>
+    <div className="page-heading compact-heading"><div><span className="eyebrow wine-text">PANTALLA DE PRODUCCIÓN</span><h2>Barra y cocina</h2><p>Marca cada artículo al terminar. Las comandas nuevas se resaltan solas.</p></div><div className="kitchen-tools"><button className={`sound-button ${sound ? 'sound-on' : ''}`} onClick={onToggleSound} aria-pressed={sound}><Bell size={17}/><span>{sound ? 'Aviso sonoro' : 'Activar aviso'}</span></button><button className={`sound-button ${animations ? 'sound-on' : ''}`} onClick={onToggleAnimations} aria-pressed={animations}><Sparkles size={17}/><span>{animations ? 'Animaciones' : 'Sin animaciones'}</span></button><button className="history-button" onClick={() => { setHistoryDate(''); setHistoryLimit(25); setShowHistory(true) }}><History size={17}/><span>Historial</span>{todayCount > 0 && <b>{todayCount}</b>}</button></div></div>
     <div className="kitchen-toolbar"><div className="filter-pills">{['Todo', 'Barra', 'Cocina'].map(value => <button key={value} className={filter === value ? 'active' : ''} onClick={() => onFilter(value)}>{value}</button>)}</div><div className="kitchen-stages" role="group" aria-label="Estado de comandas"><button className={!showReady ? 'stage-selected' : ''} onClick={() => onShowReady(false)}><Timer size={16}/> En preparación <b>{pending}</b></button><button className={showReady ? 'stage-selected stage-ready' : ''} onClick={() => onShowReady(true)}><CheckCircleIcon/> Listas <b>{ready}</b></button></div></div>
     {banner.length > 0 && <button className="kds-banner" onClick={focusNew}><Bell size={20}/><span><b>{banner.length} comanda{banner.length === 1 ? '' : 's'} nueva{banner.length === 1 ? '' : 's'}</b><small>Pulsa para ir a la comanda</small></span><ChevronDown size={22}/></button>}
     {!tickets.length ? <div className="large-empty kitchen-empty"><span>{showReady ? <PackageCheck size={22}/> : <ChefHat size={22}/>}</span><h3>{showReady ? 'No hay tickets listos' : 'Pase despejado'}</h3><p>{showReady ? 'Los tickets preparados aparecerán aquí hasta retirarlos del pase.' : 'Las nuevas comandas aparecen aquí en cuanto se envían desde sala.'}</p></div> : <div className={`kitchen-grid ${showReady ? 'ready-grid' : ''}`}>{tickets.map(order => {
@@ -141,6 +157,21 @@ export function KitchenScreen({ orders, products, clock, filter, onFilter, showR
       </article>
     })}</div>}
     {freshIds.length > 0 && banner.length === 0 && <button className="kds-new-pill" onClick={focusNew}><Bell size={16}/>{freshIds.length} nueva{freshIds.length === 1 ? '' : 's'} <ChevronDown size={16}/></button>}
+    {showHistory && <div className="kds-history-overlay" role="dialog" aria-modal="true" aria-label="Historial de comandas" onClick={event => { if (event.target === event.currentTarget) setShowHistory(false) }}>
+      <div className="kds-history-panel">
+        <header className="kds-history-head"><div><span className="eyebrow">HISTORIAL</span><h3>Comandas entregadas</h3></div><button className="kds-history-close" aria-label="Cerrar historial" onClick={() => setShowHistory(false)}><X size={22}/></button></header>
+        <div className="kds-history-filters" role="group" aria-label="Filtrar por fecha">
+          <button className={activeDate === todayIso ? 'active' : ''} onClick={() => changeHistoryDate(todayIso)}>Hoy</button>
+          <button className={activeDate === yesterdayIso ? 'active' : ''} onClick={() => changeHistoryDate(yesterdayIso)}>Ayer</button>
+          <label className="kds-history-date"><Calendar size={18}/><input type="date" aria-label="Elegir fecha del historial" value={activeDate} max={todayIso} onChange={event => changeHistoryDate(event.target.value || todayIso)}/></label>
+        </div>
+        <div className="kds-history-list">
+          {historyOrders.length === 0 ? <p className="kds-history-empty">{activeDate === todayIso ? 'Todavía no hay comandas entregadas hoy.' : 'No hay comandas en esa fecha.'}</p> : <>{historyOrders.slice(0, historyLimit).map(order => <div className="kds-history-msg" key={order.id}><div className="kds-history-time">{sentTime(order.createdAt).slice(0, 5)}</div><div className="kds-history-bubble"><div className="kds-history-bubble-head"><b>{order.location}</b><span>{order.zone} · {order.waiter}</span></div><ul>{order.items.map(item => <li key={item.id}><span>{item.quantity} × {item.name}</span>{item.modifiers.length > 0 && <small>{item.modifiers.join(' · ')}</small>}</li>)}</ul><div className="kds-history-status"><i/>{order.served ? 'Entregada' : 'Cerrada'}{order.servedAt ? ` · ${sentTime(order.servedAt).slice(0, 5)}` : ''}</div></div></div>)}
+            {historyOrders.length > historyLimit ? <button className="kds-history-more" onClick={() => setHistoryLimit(limit => limit + 25)}><ChevronDown size={20}/><span>Cargar más comandas</span><small>Quedan {historyOrders.length - historyLimit}</small></button> : <p className="kds-history-end">{historyOrders.length} comanda{historyOrders.length === 1 ? '' : 's'} ese día</p>}
+          </>}
+        </div>
+      </div>
+    </div>}
   </div>
 }
 function CheckCircleIcon() { return <span className="check-circle-icon"><Check size={13}/></span> }

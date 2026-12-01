@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import type { UTCTimestamp } from 'lightweight-charts'
+import type { Time, UTCTimestamp } from 'lightweight-charts'
 
 type ChartType = 'Línea' | 'Área' | 'Barras'
 type Point = { label: string; value: number }
@@ -50,14 +50,14 @@ export function SalesChart({ data, type, unit, dark }: Props) {
           fixRightEdge: true,
           timeVisible: true,
           secondsVisible: false,
-          tickMarkFormatter: time => labelFor(Number(time)) || null,
+          tickMarkFormatter: (time: Time) => labelFor(Number(time)) || null,
         },
         crosshair: {
           mode: lib.CrosshairMode.Normal,
           vertLine: { color: 'rgba(212,106,125,.7)', width: 1, style: lib.LineStyle.Dashed, labelBackgroundColor: '#8c2f43' },
           horzLine: { color: 'rgba(212,106,125,.4)', width: 1, style: lib.LineStyle.Dashed, labelBackgroundColor: '#8c2f43' },
         },
-        localization: { priceFormatter: euro, timeFormatter: time => labelFor(Number(time)) },
+        localization: { priceFormatter: euro, timeFormatter: (time: Time) => labelFor(Number(time)) },
         handleScroll: false,
         handleScale: false,
       })
