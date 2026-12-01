@@ -582,3 +582,15 @@ html,body{max-width:100%}
  .favorite-wheel-wrap{max-width:100%}
  .favorite-wheel{max-width:100%}
 }
+/* ── Banner flotante para enviar comanda (móvil) ── */
+.mobile-send-banner{display:none}
+@keyframes msbUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@media(max-width:760px){
+ .mobile-send-banner{position:fixed;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:24;display:flex;align-items:center;gap:12px;min-height:66px;padding:10px 14px;border:0;border-radius:16px;background:#3f7a55;color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.45);animation:msbUp .28s ease-out}
+ .mobile-send-banner:active{transform:scale(.99)}
+ .msb-icon{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.18)}
+ .msb-copy{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+ .msb-copy b{font-size:18px;font-weight:800;line-height:1.1}
+ .msb-copy small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:rgba(255,255,255,.88)}
+ .msb-arrow{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff}
+}
