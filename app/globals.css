@@ -396,3 +396,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .churro-note{margin:10px 0 0;color:#e0a08f;font-size:13px;font-weight:600}
 .churro-hint{margin:10px 0 0;color:#d5a762;font-size:13px;font-weight:600}
 @media(max-width:760px){.churro-quick{padding:12px}.churro-buttons{gap:8px}.churro-buttons button{min-height:80px}.churro-buttons button b{font-size:30px}}
+/* ── Cocina: resumen de artículos ya hechos ── */
+.kitchen-done-summary{display:flex;align-items:center;gap:8px;padding:12px 6px;color:#9bd1a9;font-size:15px;font-weight:700;border-bottom:1px solid var(--divider)}
+.kitchen-done-summary svg{color:#7baf8a;flex:none}
+.light-mode .kitchen-done-summary{color:#3f7f55}
+.light-mode .kitchen-done-summary svg{color:#3f7f55}
+@media(max-width:760px){.kitchen-done-summary{font-size:16px;padding:13px 8px}}
