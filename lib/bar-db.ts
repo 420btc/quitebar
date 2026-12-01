@@ -1,9 +1,10 @@
+import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 export type Product = { id: string; name: string; category: string; price: number; available: boolean }
 export type OrderItem = { id: string; productId: string; name: string; quantity: number; price: number; modifiers: string[]; note?: string; ready?: boolean }
-export type Order = { id: string; location: string; zone: string; waiter: string; createdAt: string; readyAt?: string; servedAt?: string; served?: boolean; status: 'active' | 'ready' | 'bill'; items: OrderItem[]; ticketNumber?: number; closedAt?: string; payment?: string }
+export type Order = { id: string; location: string; zone: string; waiter: string; createdAt: string; readyAt?: string; servedAt?: string; served?: boolean; status: 'active' | 'ready' | 'bill'; items: OrderItem[]; ticketNumber?: number; closedAt?: string; payment?: string; voided?: boolean }
 export type Favorite = { name: string; usual: string[] }
 export type WaiterUsage = { zones?: Record<string, number>; categories?: Record<string, number>; products?: Record<string, number>; favorites?: Record<string, number> }
 export type WaiterPrefs = { zoneOrder: string[]; categoryOrder: string[]; extras: boolean; ticketFirst: boolean; usage?: WaiterUsage }
@@ -14,6 +15,26 @@ const redisUrl = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_U
 const redisToken = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN
 const redisKey = process.env.BAR_DB_KEY ?? 'quitebar:state'
 const useRedis = Boolean(redisUrl && redisToken)
+export const storageMode: 'redis' | 'file' = useRedis ? 'redis' : 'file'
+const lockKey = `${redisKey}:lock`
+const lockTtlSeconds = 10
+function assertStorage() {
+  if (!useRedis && process.env.VERCEL) throw new Error('Falta configurar Upstash Redis (KV_REST_API_URL y KV_REST_API_TOKEN) en producción.')
+}
+async function acquireLock(token: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const result = await redisCommand(['SET', lockKey, token, 'NX', 'EX', String(lockTtlSeconds)])
+    if (result === 'OK') return true
+    await new Promise(resolve => setTimeout(resolve, 60 + Math.random() * 80))
+  }
+  return false
+}
+async function releaseLock(token: string) {
+  try {
+    const current = await redisCommand(['GET', lockKey])
+    if (current === token) await redisCommand(['DEL', lockKey])
+  } catch {}
+}
 async function redisCommand(command: string[]): Promise<unknown> {
   const response = await fetch(redisUrl!, {
     method: 'POST',
@@ -75,6 +96,7 @@ export function mergeFavorites(current:Favorite[]|undefined,incoming:Favorite[])
 }
 let writeQueue = Promise.resolve()
 async function loadState(): Promise<BarState | null> {
+  assertStorage()
   if (useRedis) {
     const stored = await redisCommand(['GET', redisKey])
     return typeof stored === 'string' ? normalizeState(JSON.parse(stored) as BarState) : null
@@ -83,6 +105,7 @@ async function loadState(): Promise<BarState | null> {
   catch { return null }
 }
 async function writeDirect(state: BarState): Promise<void> {
+  assertStorage()
   const next = { ...state, updatedAt: new Date().toISOString() }
   if (useRedis) { await redisCommand(['SET', redisKey, JSON.stringify(next)]); return }
   await mkdir(path.dirname(filePath),{recursive:true})
@@ -110,5 +133,17 @@ export async function writeState(state: BarState): Promise<void> {
   const task=writeQueue.then(()=>writeDirect(state));writeQueue=task.catch(()=>{});await task
 }
 export async function updateState(mutator:(state:BarState)=>BarState|void): Promise<BarState> {
+  if (useRedis) {
+    const token = randomUUID()
+    if (!await acquireLock(token)) throw new Error('El sistema está ocupado. Inténtalo de nuevo.')
+    try {
+      const state = (await loadState()) ?? seedState()
+      const next = mutator(state) ?? state
+      await writeDirect(next)
+    } finally {
+      await releaseLock(token)
+    }
+    return readState()
+  }
   const task=writeQueue.then(async()=>{const state=(await loadState())??seedState();const next=mutator(state)??state;await writeDirect(next)});writeQueue=task.catch(()=>{});await task;return readState()
 }

@@ -3,7 +3,7 @@ import { updateState, type Order, type OrderItem, type Product } from '@/lib/bar
 
 export const runtime='nodejs'
 type Area='barra'|'cocina'
-type OrderUpdate={id:string;status?:'ready'|'bill';action?:'item'|'ready'|'serve'|'bill'|'area';itemId?:string;ready?:boolean;area?:Area;payment?:string}
+type OrderUpdate={id:string;status?:'ready'|'bill';action?:'item'|'ready'|'serve'|'bill'|'area'|'reopen';itemId?:string;ready?:boolean;area?:Area;payment?:string}
 const foodCategories=['Pitufos','Churros','Tostadas']
 function itemArea(item:OrderItem,products:Product[]):Area{
  const product=products.find(entry=>entry.id===item.productId)??products.find(entry=>entry.name.toLowerCase()===item.name.toLowerCase())
@@ -20,9 +20,11 @@ function syncOrder(order:Order){
 export async function POST(request:Request){
  try{
   const order=await request.json() as Order
+  const sessionUser=decodeURIComponent(request.headers.get('x-tpv-user')??'')
+  if(sessionUser)order.waiter=sessionUser
   if(!order?.id||!order.location||!Array.isArray(order.items)||!order.items.length)return NextResponse.json({error:'Comanda incompleta'},{status:400})
   order.status='active';order.items=order.items.map(item=>({...item,ready:false}))
-  const state=await updateState(s=>{s.orders.unshift(order)})
+  const state=await updateState(s=>{if(s.orders.some(entry=>entry.id===order.id)||s.history.some(entry=>entry.id===order.id))return;s.orders.unshift(order)})
   return NextResponse.json(state)
  }catch{return NextResponse.json({error:'No se pudo crear la comanda'},{status:400})}
 }
@@ -30,13 +32,23 @@ export async function POST(request:Request){
 export async function PATCH(request:Request){
  try{
   const update=await request.json() as OrderUpdate
-  const validAction=['item','ready','serve','bill','area'].includes(update.action??'')
+  if(update.action==='reopen'&&request.headers.get('x-tpv-role')!=='admin')return NextResponse.json({error:'Solo gerencia puede reabrir un ticket'},{status:403})
+  const validAction=['item','ready','serve','bill','area','reopen'].includes(update.action??'')
   const validStatus=['ready','bill'].includes(update.status??'')
   if(!update.id||(!validAction&&!validStatus))return NextResponse.json({error:'Actualización no válida'},{status:400})
   if(update.action==='area'&&update.area!=='barra'&&update.area!=='cocina')return NextResponse.json({error:'Área no válida'},{status:400})
   let notFound=false
   let invalidTransition=false
   const state=await updateState(s=>{
+   if(update.action==='reopen'){
+    const historyIndex=s.history.findIndex(entry=>entry.id===update.id)
+    if(historyIndex<0){notFound=true;return}
+    const original=s.history[historyIndex]
+    if(original.voided){invalidTransition=true;return}
+    s.history[historyIndex]={...original,voided:true}
+    s.orders.unshift({...original,id:`${original.id}-r-${Date.now()}`,status:'active',served:true,servedAt:new Date().toISOString(),closedAt:undefined,ticketNumber:undefined,payment:undefined,voided:false})
+    return
+   }
    const index=s.orders.findIndex(order=>order.id===update.id)
    if(index<0){notFound=true;return}
    const order=s.orders[index]

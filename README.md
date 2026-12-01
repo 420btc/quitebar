@@ -77,8 +77,22 @@ Abre [http://localhost:3000](http://localhost:3000). La carta inicial se crea so
 | `DEEPSEEK_API_KEY` | Analizar chats de WhatsApp con IA. |
 | `KV_REST_API_URL` | URL de Upstash Redis (producción). |
 | `KV_REST_API_TOKEN` | Token de Upstash Redis (producción). |
+| `TPV_USERS` | Usuarios y PINs en JSON. `role` puede ser `admin` (gerencia) o `staff` (sala, barra y cocina). Ejemplo: `{"Topete":{"pin":"1234","role":"admin"},"Diego":{"pin":"2345","role":"staff"}}`. |
+| `TPV_PIN` | Alternativa simple: un único PIN para todo el equipo con rol admin. |
+| `TPV_SECRET` | Secreto largo y aleatorio para firmar la sesión. Obligatorio en producción. |
 
-Sin las variables de Redis, el TPV usa `data/bar-db.json` en local. En Vercel, conecta **Upstash Redis** desde el Marketplace: las variables se inyectan automáticamente.
+Sin las variables de Redis, el TPV usa `data/bar-db.json` en local. En Vercel, conecta **Upstash Redis** desde el Marketplace: las variables se inyectan automáticamente. Si despliegas sin Redis, la app queda bloqueada a propósito para no perder datos.
+
+## Acceso y roles
+
+Cada persona entra con su nombre y PIN. La sesión dura 12 horas y se guarda en una cookie firmada.
+
+- **Staff** (sala, barra y cocina): comandas, cocina, preferencias, habituales y marcar productos agotados.
+- **Gerencia**: además puede descargar o restaurar copias, gestionar mesas, importar WhatsApp y reabrir tickets.
+
+Al cerrar una cuenta se pide confirmación y el ticket queda en el historial. Si fue un error, gerencia puede **reabrir** el ticket desde la sección Tickets: el original se marca como anulado y vuelve una comanda nueva a sala con un número de ticket distinto.
+
+En local, si no defines usuarios, se usan estos PINs de prueba: `Topete 1234` (gerencia), `Diego 2345`, `Rosi 3456` y `M 4567`.
 
 ## Importar WhatsApp con IA
 

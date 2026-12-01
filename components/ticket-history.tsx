@@ -9,7 +9,7 @@ const price = (value: number) => new Intl.NumberFormat('es-ES', { style: 'curren
 const isoDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 const orderTotal = (order: Order) => order.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
 
-export function TicketHistory({ history }: { history: Order[] }) {
+export function TicketHistory({ history, onReopen }: { history: Order[]; onReopen?: (order: Order) => void }) {
   const [query, setQuery] = useState('')
   const [date, setDate] = useState('')
   const [limit, setLimit] = useState(25)
@@ -25,6 +25,7 @@ export function TicketHistory({ history }: { history: Order[] }) {
     return [...history]
       .sort((a, b) => new Date(b.closedAt ?? b.createdAt).getTime() - new Date(a.closedAt ?? a.createdAt).getTime())
       .filter(order => {
+        if (order.voided) return false
         if (date && isoDay(new Date(order.closedAt ?? order.createdAt)) !== date) return false
         if (!term) return true
         const number = order.ticketNumber ? String(order.ticketNumber).padStart(5, '0') : ''
@@ -59,6 +60,6 @@ export function TicketHistory({ history }: { history: Order[] }) {
       </button>)}
       {tickets.length > limit ? <button className="tickets-more" onClick={() => setLimit(value => value + 25)}><ChevronDown size={18}/><span>Cargar más tickets</span><small>Quedan {tickets.length - limit}</small></button> : <p className="tickets-end">{tickets.length} ticket{tickets.length === 1 ? '' : 's'} en el historial</p>}
     </div>}
-    {selected && <ReceiptModal order={selected} onClose={() => setSelected(null)}/>}
+    {selected && <ReceiptModal order={selected} onClose={() => setSelected(null)} onReopen={onReopen ? order => { onReopen(order); setSelected(null) } : undefined}/>}
   </>
 }

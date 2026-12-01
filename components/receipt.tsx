@@ -54,7 +54,7 @@ export function Receipt({ order }: { order: Order }) {
   </div>
 }
 
-export function ReceiptModal({ order, onClose }: { order: Order; onClose: () => void }) {
+export function ReceiptModal({ order, onClose, onReopen }: { order: Order; onClose: () => void; onReopen?: (order: Order) => void }) {
   return <div className="receipt-overlay" role="dialog" aria-modal="true" aria-label={`Ticket ${order.ticketNumber ?? ''}`} onClick={event => { if (event.target === event.currentTarget) onClose() }}>
     <div className="receipt-panel">
       <header className="receipt-panel-head">
@@ -64,6 +64,7 @@ export function ReceiptModal({ order, onClose }: { order: Order; onClose: () => 
       <div className="receipt-scroll"><Receipt order={order}/></div>
       <footer className="receipt-panel-foot">
         <button className="secondary-button" onClick={onClose}>Cerrar</button>
+        {onReopen && <button className="secondary-button" onClick={() => onReopen(order)}>Reabrir ticket</button>}
         <button className="primary-action" onClick={() => window.print()}><Printer size={17}/> Imprimir</button>
       </footer>
     </div>

@@ -10,6 +10,9 @@
 # local POS data
 /data/
 
+# conversaciones reales de clientes
+Chat de WhatsApp con El quite del calvario.txt
+
 # production
 /build
 
