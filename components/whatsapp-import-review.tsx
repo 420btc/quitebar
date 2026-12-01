@@ -6,12 +6,13 @@ import type { Order, OrderItem, Product } from '@/lib/bar-db'
 
 type ParsedOrder = Order & { rawWaiter: string; confidence: number; note: string | null; sourceMessage: string }
 type AnalysisSummary = { messagesAnalyzed: number; ordersFound: number; discardedMessages: number; needsReview: number; failedBatches?: number }
+type ImportMode = 'merge' | 'replace' | 'favorites'
 type Props = {
   orders: ParsedOrder[]
   products: Product[]
   summary: AnalysisSummary | null
-  mode: 'merge' | 'replace'
-  onModeChange: (mode: 'merge' | 'replace') => void
+  mode: ImportMode
+  onModeChange: (mode: ImportMode) => void
   onOrdersChange: (orders: ParsedOrder[]) => void
   onConfirm: () => void
   money: (amount: number) => string
@@ -55,7 +56,7 @@ export function WhatsAppImportReview({ orders, products, summary, mode, onModeCh
       {visibleOrders.length === 0 && <p className="import-no-results">No hay coincidencias. Prueba con otro término.</p>}
     </div>}
     <details className="import-sender-settings"><summary>Configurar nombres detectados · {new Set(orders.map(order => order.rawWaiter)).size}</summary><p>Asigna un nombre correcto a cada remitente; se aplicará a todas sus comandas.</p><div className="import-sender-list">{[...new Set(orders.map(order => order.rawWaiter))].map(sender => <label key={sender}><span>{sender}</span><input aria-label={`Nombre correcto para ${sender}`} value={orders.find(order => order.rawWaiter === sender)?.waiter ?? ''} onChange={event => updateWaiterAlias(sender, event.target.value)}/></label>)}</div></details>
-    <div className="import-confirm"><label>Qué hacer con el historial<select value={mode} onChange={event => onModeChange(event.target.value as 'merge' | 'replace')}><option value="merge">Añadir al historial actual</option><option value="replace">Reemplazar todo el historial</option></select></label><button className="primary-action" disabled={!orders.length} onClick={onConfirm}>Importar {orders.length.toLocaleString('es-ES')} seleccionadas <span>→</span></button></div>
+    <div className="import-confirm"><label>Qué quieres importar<select value={mode} onChange={event => onModeChange(event.target.value as ImportMode)}><option value="merge">Comandas e historial · añadir</option><option value="favorites">Solo habituales y motes</option><option value="replace">Comandas e historial · reemplazar</option></select></label><button className="primary-action" disabled={!orders.length} onClick={onConfirm}>{mode === 'favorites' ? 'Guardar habituales' : `Importar ${orders.length.toLocaleString('es-ES')} seleccionadas`} <span>→</span></button></div>
     {guideOpen && <div className="import-tour-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setGuideOpen(false) }}><section className="import-tour-dialog" role="dialog" aria-modal="true" aria-labelledby="import-tour-title"><button className="import-tour-close" aria-label="Cerrar tutorial" onClick={() => setGuideOpen(false)}><X size={18}/></button><span className="eyebrow">TUTORIAL INTERACTIVO · {String(guideStep + 1).padStart(2, '0')} / 03</span><div className="import-tour-visual"><span className="import-tour-number">{tour[guideStep].icon}</span><div className="import-tour-highlight"><i/><i/><i/></div></div><h3 id="import-tour-title">{tour[guideStep].title}</h3><p>{tour[guideStep].text}</p><div className="import-tour-progress" aria-label={`Paso ${guideStep + 1} de ${tour.length}`}>{tour.map((item, index) => <i key={item.icon} className={index === guideStep ? 'current' : index < guideStep ? 'completed' : ''}/>)}</div><div className="import-tour-actions"><button className="secondary-button" onClick={() => guideStep === 0 ? setGuideOpen(false) : setGuideStep(step => step - 1)}>{guideStep === 0 ? 'Salir' : <><ChevronLeft size={16}/> Anterior</>}</button><button className="primary-action" onClick={() => guideStep === tour.length - 1 ? setGuideOpen(false) : setGuideStep(step => step + 1)}>{guideStep === tour.length - 1 ? 'Entendido' : <>Siguiente <ChevronRight size={16}/></>}</button></div></section></div>}
   </section>
 }

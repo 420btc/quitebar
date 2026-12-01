@@ -6,7 +6,7 @@ export type OrderItem = { id: string; productId: string; name: string; quantity:
 export type Order = { id: string; location: string; zone: string; waiter: string; createdAt: string; readyAt?: string; servedAt?: string; served?: boolean; status: 'active' | 'ready' | 'bill'; items: OrderItem[] }
 export type Favorite = { name: string; usual: string[] }
 export type WaiterPrefs = { zoneOrder: string[]; categoryOrder: string[]; extras: boolean; ticketFirst: boolean }
-export type BarState = { updatedAt: string; products: Product[]; locations: string[]; favorites: Favorite[]; orders: Order[]; history: Order[]; prefs?: Record<string, WaiterPrefs> }
+export type BarState = { updatedAt: string; products: Product[]; locations: string[]; favorites: Favorite[]; orders: Order[]; history: Order[]; prefs?: Record<string, WaiterPrefs>; favoritesSynced?: boolean }
 
 const filePath = path.join(process.cwd(), 'data', 'bar-db.json')
 const redisUrl = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL
@@ -31,16 +31,54 @@ const menuSeed: Array<[string, string, number]> = [
   ['Pitufo pollo','Pitufos',3.5],['York a la catalana','Pitufos',3.2],['Pitufo patata','Pitufos',3],['Aceite y tomate','Pitufos',2.8],['Pitufo lomo','Pitufos',3.8],['Mixto','Pitufos',3.5],
 ]
 const locations = [...Array.from({length:10},(_,i)=>`S${i+1}`),...Array.from({length:10},(_,i)=>`T${i+1}`),'Terraza General',...Array.from({length:6},(_,i)=>`B${i+1}`),'Barra']
+const seedFavorites: Favorite[] = [{name:'Cantaora',usual:['Mitad','Pitufo pollo']},{name:'Prada',usual:['Café con leche','Tostada']},{name:'Malaguitas',usual:['Sombra','Ración de churros']}]
 export function seedState(): BarState {
-  return {updatedAt:new Date().toISOString(),products:menuSeed.map(([name,category,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name,category,price,available:true})),locations,favorites:[{name:'Cantaora',usual:['Mitad','Pitufo pollo']},{name:'Prada',usual:['Café con leche','Tostada']},{name:'Malaguitas',usual:['Sombra','Ración de churros']}],orders:[],history:[],prefs:{}}
+  return {updatedAt:new Date().toISOString(),products:menuSeed.map(([name,category,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name,category,price,available:true})),locations,favorites:seedFavorites.map(f=>({...f,usual:[...f.usual]})),orders:[],history:[],prefs:{}}
+}
+function normalizeState(state: BarState): BarState {
+  return {
+    ...state,
+    products: state.products ?? [],
+    locations: state.locations ?? locations,
+    favorites: state.favorites ?? seedFavorites.map(f=>({...f,usual:[...f.usual]})),
+    orders: state.orders ?? [],
+    history: state.history ?? [],
+  }
+}
+const tableLike=/^(?:s|t|b)\s*\d+$|^terraza(?:\s+general)?$|^barra$|^llevar$|^sin mesa$|^importado$/i
+export function deriveFavorites(orders:Order[]):Favorite[]{
+  const places=new Map<string,Map<string,number>>()
+  for(const order of orders){
+    const place=(order.location??'').trim()
+    if(!place||tableLike.test(place))continue
+    const counts=places.get(place)??new Map<string,number>()
+    for(const item of order.items??[]){
+      const name=item.name?.trim()
+      if(!name)continue
+      counts.set(name,(counts.get(name)??0)+(item.quantity||1))
+    }
+    places.set(place,counts)
+  }
+  return [...places.entries()].map(([name,counts])=>({name,usual:[...counts.entries()].sort((a,b)=>b[1]-a[1]).map(([product])=>product).slice(0,3)}))
+}
+export function mergeFavorites(current:Favorite[]|undefined,incoming:Favorite[]):Favorite[]{
+  const list=[...(current??[])]
+  for(const favorite of incoming){
+    const index=list.findIndex(entry=>entry.name.toLowerCase()===favorite.name.toLowerCase())
+    if(index<0){list.push(favorite);continue}
+    const merged=[...list[index].usual]
+    for(const product of favorite.usual)if(!merged.includes(product))merged.push(product)
+    list[index]={...list[index],usual:merged.slice(0,5)}
+  }
+  return list
 }
 let writeQueue = Promise.resolve()
 async function loadState(): Promise<BarState | null> {
   if (useRedis) {
     const stored = await redisCommand(['GET', redisKey])
-    return typeof stored === 'string' ? JSON.parse(stored) as BarState : null
+    return typeof stored === 'string' ? normalizeState(JSON.parse(stored) as BarState) : null
   }
-  try { return JSON.parse(await readFile(filePath,'utf8')) as BarState }
+  try { return normalizeState(JSON.parse(await readFile(filePath,'utf8')) as BarState) }
   catch { return null }
 }
 async function writeDirect(state: BarState): Promise<void> {
@@ -53,10 +91,19 @@ async function writeDirect(state: BarState): Promise<void> {
 }
 export async function readState(): Promise<BarState> {
   const stored = await loadState()
-  if (stored) return stored
-  const state = seedState()
-  await writeDirect(state)
-  return state
+  if (!stored) {
+    const state = seedState()
+    await writeDirect(state)
+    return state
+  }
+  if (!stored.favoritesSynced) {
+    const discovered = deriveFavorites([...stored.history, ...stored.orders])
+    const merged = mergeFavorites(stored.favorites, discovered)
+    const next = { ...stored, favorites: merged.length ? merged : seedFavorites.map(f=>({...f,usual:[...f.usual]})), favoritesSynced: true }
+    await writeDirect(next)
+    return next
+  }
+  return stored
 }
 export async function writeState(state: BarState): Promise<void> {
   const task=writeQueue.then(()=>writeDirect(state));writeQueue=task.catch(()=>{});await task
