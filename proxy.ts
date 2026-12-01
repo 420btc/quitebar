@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { SESSION_COOKIE, verifySession } from '@/lib/session'
+import { SESSION_COOKIE, authActive, verifySession } from '@/lib/session'
 
 const publicRoutes = ['/api/session', '/api/health']
 
@@ -18,6 +18,12 @@ function requiresAdmin(request: NextRequest) {
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
   if (publicRoutes.some(route => pathname.startsWith(route))) return NextResponse.next()
+
+  if (!authActive()) {
+    const headers = new Headers(request.headers)
+    headers.set('x-tpv-role', 'admin')
+    return NextResponse.next({ request: { headers } })
+  }
 
   const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value)
   if (!session) return NextResponse.json({ error: 'Sesión no válida. Vuelve a entrar.' }, { status: 401 })

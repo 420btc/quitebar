@@ -3,6 +3,12 @@ export type Session = { name: string; role: Role; exp: number }
 
 export const SESSION_COOKIE = 'tpv_session'
 const SESSION_HOURS = 12
+const AUTH_FROM = process.env.TPV_AUTH_FROM?.trim() || '2026-12-03'
+
+export function authActive() {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())
+  return today >= AUTH_FROM
+}
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()

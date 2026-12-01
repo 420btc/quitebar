@@ -80,6 +80,7 @@ Abre [http://localhost:3000](http://localhost:3000). La carta inicial se crea so
 | `TPV_USERS` | Usuarios y PINs en JSON. `role` puede ser `admin` (gerencia) o `staff` (sala, barra y cocina). Ejemplo: `{"Topete":{"pin":"1234","role":"admin"},"Diego":{"pin":"2345","role":"staff"}}`. |
 | `TPV_PIN` | Alternativa simple: un único PIN para todo el equipo con rol admin. |
 | `TPV_SECRET` | Secreto largo y aleatorio para firmar la sesión. Obligatorio en producción. |
+| `TPV_AUTH_FROM` | Fecha (YYYY-MM-DD, hora de Madrid) desde la que se activa el PIN. Por defecto `2026-12-03`. |
 
 Sin las variables de Redis, el TPV usa `data/bar-db.json` en local. En Vercel, conecta **Upstash Redis** desde el Marketplace: las variables se inyectan automáticamente. Si despliegas sin Redis, la app queda bloqueada a propósito para no perder datos.
 
@@ -87,12 +88,14 @@ Sin las variables de Redis, el TPV usa `data/bar-db.json` en local. En Vercel, c
 
 Cada persona entra con su nombre y PIN. La sesión dura 12 horas y se guarda en una cookie firmada.
 
+El PIN está desactivado hasta el **3 de diciembre de 2026** (hora de Madrid): hasta entonces la app entra en modo acceso libre y permite elegir camarero sin contraseña. A partir de esa fecha se activa solo. Puedes cambiar la fecha con `TPV_AUTH_FROM`.
+
 - **Staff** (sala, barra y cocina): comandas, cocina, preferencias, habituales y marcar productos agotados.
 - **Gerencia**: además puede descargar o restaurar copias, gestionar mesas, importar WhatsApp y reabrir tickets.
 
 Al cerrar una cuenta se pide confirmación y el ticket queda en el historial. Si fue un error, gerencia puede **reabrir** el ticket desde la sección Tickets: el original se marca como anulado y vuelve una comanda nueva a sala con un número de ticket distinto.
 
-En local, si no defines usuarios, se usan estos PINs de prueba: `Topete 1234` (gerencia), `Diego 2345`, `Rosi 3456` y `M 4567`.
+En desarrollo, si no defines usuarios, se usan unos PINs de prueba incluidos en el modo local. Los accesos completos están en `ACCESOS.local.txt`, un archivo privado excluido de Git. No lo subas al repositorio.
 
 ## Importar WhatsApp con IA
 
@@ -105,15 +108,26 @@ El análisis divide el archivo en lotes, reintenta los que llegan incompletos y 
 
 ## Tickets y cierres
 
-Al marcar una mesa como **entregada** aparece el botón para cerrar la cuenta. Al cerrarla:
+Al marcar una mesa como **entregada** aparece el botón para cerrar la cuenta. Al pulsarlo se abre el cobro:
 
-1. La comanda sale de la sala y pasa al historial de ventas con hora de cierre.
-2. Se le asigna un número de ticket correlativo.
-3. Se abre el ticket listo para imprimir o guardar en PDF.
+1. Se elige **Efectivo, Tarjeta o Bizum**. En efectivo se calcula el cambio al introducir lo entregado.
+2. La comanda sale de la sala y pasa al historial de ventas con hora de cierre.
+3. Se le asigna un número de ticket correlativo.
+4. Se abre el ticket listo para imprimir o guardar en PDF.
 
-El ticket incluye nombre del bar, dirección, teléfono, CIF, mesa y zona, desglose por artículo, base imponible, IVA y total. Está maquetado a **80 mm** para impresoras térmicas y se imprime con el navegador, sin librerías de pago.
+El ticket incluye nombre del bar, dirección, teléfono, CIF, mesa y zona, desglose por artículo, **base e IVA por tipo** (10 % y 21 %), forma de pago y cambio si es efectivo. Lleva la mención de factura simplificada y está maquetado a **80 mm** para impresoras térmicas; se imprime con el navegador, sin librerías de pago.
 
-La sección **Tickets** permite consultar el historial por día, buscar por mesa o producto y volver a abrir cualquier ticket.
+La sección **Tickets** permite consultar el historial por día, buscar por mesa o producto, ver el total por forma de pago, **exportar a CSV** y volver a abrir cualquier ticket.
+
+## Carta: IVA y stock
+
+En **La carta**, gerencia puede:
+
+- Cambiar el **IVA** de cada producto entre 10 % y 21 %.
+- Asignar **stock** manual. Al vender, el stock baja solo; si llega a cero, el producto se marca agotado y desaparece de la toma de comanda.
+- Gestionar **mesas**: añadir, eliminar y ver cuántas hay. Usa los prefijos `S` (salón), `T` (terraza) y `B` (barra) para que cada mesa aparezca en su zona.
+
+Los productos sin stock asignado se consideran ilimitados.
 
 ## Copias de seguridad
 
@@ -139,6 +153,8 @@ Desde la sección **Tutorial**, el botón «Iniciar tutorial» recorre la app pa
 | `/api/prefs` | `PATCH` | Preferencias de vista por camarero. |
 | `/api/favorites` | `POST`, `PATCH`, `DELETE` | Crear, renombrar y eliminar clientes habituales. |
 | `/api/backup` | `GET`, `POST` | Descargar y restaurar la copia de seguridad. |
+| `/api/session` | `GET`, `POST`, `DELETE` | Entrar con PIN, consultar sesión y salir. |
+| `/api/health` | `GET` | Comprobar que el almacenamiento está configurado. |
 | `/api/analyze-whatsapp` | `POST` | Análisis del chat con DeepSeek. |
 | `/api/import-whatsapp` | `POST` | Guardar las comandas revisadas en el historial. |
 
@@ -151,13 +167,16 @@ app/
 components/
   tpv-app.tsx           Toma de comanda, carta, resumen y tutorial
   kitchen-screen.tsx    Barra, cocina, áreas e historial
-  ticket-history.tsx    Historial de ventas y filtros por día
+  ticket-history.tsx    Historial de ventas, filtros y CSV
   receipt.tsx           Ticket imprimible de 80 mm
+  payment-modal.tsx     Cobro en efectivo, tarjeta o Bizum
   sales-chart.tsx       Gráfica TradingView
   whatsapp-import-review.tsx
 lib/
   bar-db.ts             Tipos, semilla y persistencia Redis/JSON
   business.ts           Datos fiscales del bar para el ticket
+  session.ts            Firma y verificación de la sesión
+proxy.ts                Protección de APIs por rol
 public/                 Iconos, manifiesto e imágenes
 ```
 
@@ -173,14 +192,14 @@ public/                 Iconos, manifiesto e imágenes
 Ideas ya pensadas para cuando el bar pida más:
 
 - **Caja completa.** Cierre de turno con arqueo, fondo de caja, propinas y resumen Z.
-- **Pagos.** Dividir cuenta, cobro con tarjeta o Bizum y marcar el ticket como pagado.
+- **Más cobros.** Dividir cuenta, cobro con tarjeta integrado y marcar el ticket como pagado desde el móvil.
 - **Impresión directa.** Enviar el ticket y las comandas a una impresora térmica de red sin pasar por el diálogo del navegador.
-- **Usuarios y roles.** Acceso con PIN y permisos separados para sala, barra, cocina y gerencia.
-- **Stock e inventario.** Descuento automático por venta, alertas de mínimos y registro de mermas.
+- **Usuarios avanzados.** Permisos más finos y auditoría de cada acción.
+- **Inventario completo.** Mermas, escandallos y avisos de mínimos.
 - **Funcionar sin internet.** PWA con caché y sincronización al recuperar la conexión.
 - **Notificaciones reales.** Avisos push al móvil de cocina y sonidos distintos por zona.
 - **Más negocio.** Reservas de mesa, fidelización de habituales y comparativas mes a mes.
-- **Facturación verificable.** Adaptación a Veri*factu y exportación contable en CSV o Excel.
+- **Facturación verificable.** Adaptación a Veri*factu y exportación contable.
 
 ---
 

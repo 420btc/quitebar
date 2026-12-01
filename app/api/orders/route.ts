@@ -3,7 +3,7 @@ import { updateState, type Order, type OrderItem, type Product } from '@/lib/bar
 
 export const runtime='nodejs'
 type Area='barra'|'cocina'
-type OrderUpdate={id:string;status?:'ready'|'bill';action?:'item'|'ready'|'serve'|'bill'|'area'|'reopen';itemId?:string;ready?:boolean;area?:Area;payment?:string}
+type OrderUpdate={id:string;status?:'ready'|'bill';action?:'item'|'ready'|'serve'|'bill'|'area'|'reopen';itemId?:string;ready?:boolean;area?:Area;payment?:string;cashReceived?:number}
 const foodCategories=['Pitufos','Churros','Tostadas']
 function itemArea(item:OrderItem,products:Product[]):Area{
  const product=products.find(entry=>entry.id===item.productId)??products.find(entry=>entry.name.toLowerCase()===item.name.toLowerCase())
@@ -24,7 +24,23 @@ export async function POST(request:Request){
   if(sessionUser)order.waiter=sessionUser
   if(!order?.id||!order.location||!Array.isArray(order.items)||!order.items.length)return NextResponse.json({error:'Comanda incompleta'},{status:400})
   order.status='active';order.items=order.items.map(item=>({...item,ready:false}))
-  const state=await updateState(s=>{if(s.orders.some(entry=>entry.id===order.id)||s.history.some(entry=>entry.id===order.id))return;s.orders.unshift(order)})
+  let insufficient:string|null=null
+  const state=await updateState(s=>{
+   if(s.orders.some(entry=>entry.id===order.id)||s.history.some(entry=>entry.id===order.id))return
+   const resolve=(item:OrderItem)=>s.products.find(entry=>entry.id===item.productId)??s.products.find(entry=>entry.name.toLowerCase()===item.name.toLowerCase())
+   for(const item of order.items){
+    const product=resolve(item)
+    if(product&&typeof product.stock==='number'&&product.stock<item.quantity){insufficient=item.name;return}
+   }
+   for(const item of order.items){
+    const product=resolve(item)
+    if(!product||typeof product.stock!=='number')continue
+    product.stock=Math.max(0,product.stock-item.quantity)
+    if(product.stock===0)product.available=false
+   }
+   s.orders.unshift(order)
+  })
+  if(insufficient)return NextResponse.json({error:`Sin stock de ${insufficient}`},{status:409})
   return NextResponse.json(state)
  }catch{return NextResponse.json({error:'No se pudo crear la comanda'},{status:400})}
 }
@@ -69,6 +85,7 @@ export async function PATCH(request:Request){
     order.status='bill'
     order.closedAt=new Date().toISOString()
     order.payment=update.payment??order.payment??'Contado'
+    if(typeof update.cashReceived==='number')order.cashReceived=update.cashReceived
     order.ticketNumber=order.ticketNumber??((s.ticketSeq??0)+1)
     s.ticketSeq=Math.max(s.ticketSeq??0,order.ticketNumber)
     s.history.unshift(order);s.orders.splice(index,1)

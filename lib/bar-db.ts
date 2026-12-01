@@ -2,9 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-export type Product = { id: string; name: string; category: string; price: number; available: boolean }
-export type OrderItem = { id: string; productId: string; name: string; quantity: number; price: number; modifiers: string[]; note?: string; ready?: boolean }
-export type Order = { id: string; location: string; zone: string; waiter: string; createdAt: string; readyAt?: string; servedAt?: string; served?: boolean; status: 'active' | 'ready' | 'bill'; items: OrderItem[]; ticketNumber?: number; closedAt?: string; payment?: string; voided?: boolean }
+export type Product = { id: string; name: string; category: string; price: number; available: boolean; taxRate?: number; stock?: number }
+export type OrderItem = { id: string; productId: string; name: string; quantity: number; price: number; modifiers: string[]; note?: string; ready?: boolean; taxRate?: number }
+export type Order = { id: string; location: string; zone: string; waiter: string; createdAt: string; readyAt?: string; servedAt?: string; served?: boolean; status: 'active' | 'ready' | 'bill'; items: OrderItem[]; ticketNumber?: number; closedAt?: string; payment?: string; cashReceived?: number; voided?: boolean }
 export type Favorite = { name: string; usual: string[] }
 export type WaiterUsage = { zones?: Record<string, number>; categories?: Record<string, number>; products?: Record<string, number>; favorites?: Record<string, number> }
 export type WaiterPrefs = { zoneOrder: string[]; categoryOrder: string[]; extras: boolean; ticketFirst: boolean; usage?: WaiterUsage }
@@ -55,12 +55,12 @@ const menuSeed: Array<[string, string, number]> = [
 const locations = [...Array.from({length:10},(_,i)=>`S${i+1}`),...Array.from({length:10},(_,i)=>`T${i+1}`),'Terraza General',...Array.from({length:6},(_,i)=>`B${i+1}`),'Barra']
 const seedFavorites: Favorite[] = [{name:'Cantaora',usual:['Mitad','Pitufo pollo']},{name:'Prada',usual:['Café con leche','Tostada']},{name:'Malaguitas',usual:['Sombra','Ración de churros']}]
 export function seedState(): BarState {
-  return {updatedAt:new Date().toISOString(),products:menuSeed.map(([name,category,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name,category,price,available:true})),locations,favorites:seedFavorites.map(f=>({...f,usual:[...f.usual]})),orders:[],history:[],prefs:{}}
+  return {updatedAt:new Date().toISOString(),products:menuSeed.map(([name,category,price])=>({id:name.toLowerCase().replace(/[^a-z0-9]+/g,'-'),name,category,price,available:true,taxRate:name==='Caña'?0.21:0.1})),locations,favorites:seedFavorites.map(f=>({...f,usual:[...f.usual]})),orders:[],history:[],prefs:{}}
 }
 function normalizeState(state: BarState): BarState {
   return {
     ...state,
-    products: state.products ?? [],
+    products: (state.products ?? []).map(product => ({ ...product, taxRate: product.taxRate ?? 0.1 })),
     locations: state.locations ?? locations,
     favorites: state.favorites ?? seedFavorites.map(f=>({...f,usual:[...f.usual]})),
     orders: state.orders ?? [],

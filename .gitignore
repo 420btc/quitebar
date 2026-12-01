@@ -13,6 +13,9 @@
 # conversaciones reales de clientes
 Chat de WhatsApp con El quite del calvario.txt
 
+# credenciales locales del TPV
+ACCESOS.local.txt
+
 # production
 /build
 
