@@ -1103,4 +1103,5 @@ html,body{max-width:100%}
  .quiti-fab{right:12px;bottom:92px;width:42px;height:42px}
  .tpv-shell:has(.mobile-send-banner) .quiti-fab{bottom:178px}
  .quiti-panel{left:8px;right:8px;bottom:70px;width:auto;height:min(52vh,400px)}
+ body:has(.mobile-tools-menu) .quiti-fab,body:has(.mobile-tools-menu) .quiti-panel{display:none}
 }
