@@ -8,6 +8,7 @@ type Props = { waiter: string; view: string; zone: string; selected: string }
 
 const STORAGE_KEY = 'quiti-chat-v1'
 const suggestions = ['¿Qué comandas hay ahora?', '¿Qué mesa lleva más tiempo?', 'Resumen de ventas de hoy', 'Marca lista la comanda de la S2']
+const assistantMessage = (content: string): Message => ({ role: 'assistant', content })
 
 export function QuitiAi({ waiter, view, zone, selected }: Props) {
   const [open, setOpen] = useState(false)
@@ -77,8 +78,9 @@ export function QuitiAi({ waiter, view, zone, selected }: Props) {
   const send = async (text: string) => {
     const content = text.trim()
     if (!content || loading) return
-    const history: Message[] = [...messages.filter(message => message.content.trim()), { role: 'user', content }].slice(-30)
-    setMessages([...history, { role: 'assistant', content: '' }])
+    const userMessage: Message = { role: 'user', content }
+    const history: Message[] = [...messages.filter(message => message.content.trim()), userMessage].slice(-30)
+    setMessages([...history, assistantMessage('')])
     setInput('')
     setLoading(true)
     try {
@@ -90,7 +92,7 @@ export function QuitiAi({ waiter, view, zone, selected }: Props) {
       if (!response.ok || !response.body) {
         const payload = await response.json().catch(() => null) as { error?: string } | null
         setAiError(true)
-        setMessages([...history, { role: 'assistant', content: `⚠️ ${payload?.error ?? 'Quiti no pudo responder ahora mismo.'}` }])
+        setMessages([...history, assistantMessage(`⚠️ ${payload?.error ?? 'Quiti no pudo responder ahora mismo.'}`)])
         return
       }
       const reader = response.body.getReader()
@@ -101,17 +103,17 @@ export function QuitiAi({ waiter, view, zone, selected }: Props) {
         if (done) break
         answer += decoder.decode(value, { stream: true })
         const partial = answer
-        setMessages([...history, { role: 'assistant', content: partial }])
+        setMessages([...history, assistantMessage(partial)])
       }
       if (!answer.trim()) {
         setAiError(true)
-        setMessages([...history, { role: 'assistant', content: 'No he recibido respuesta. Inténtalo otra vez.' }])
+        setMessages([...history, assistantMessage('No he recibido respuesta. Inténtalo otra vez.')])
       } else {
         setAiError(false)
       }
     } catch {
       setAiError(true)
-      setMessages([...history, { role: 'assistant', content: '⚠️ No se pudo conectar con Quiti. Revisa la conexión.' }])
+      setMessages([...history, assistantMessage('⚠️ No se pudo conectar con Quiti. Revisa la conexión.')])
     } finally {
       setLoading(false)
     }
