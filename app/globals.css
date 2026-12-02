@@ -1057,3 +1057,50 @@ html,body{max-width:100%}
 .confirm-ready:hover{background:#368a56}
 .confirm-cancel{min-height:34px;border:0;background:transparent;color:var(--soft-text);font-size:12px;font-weight:700}
 .confirm-cancel:hover{color:var(--main-text)}
+/* ── Quiti AI ── */
+.quiti-fab{position:fixed;right:16px;bottom:18px;z-index:60;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:linear-gradient(160deg,#a74b5c,#772c3c);color:#fff;box-shadow:0 10px 22px rgba(119,44,60,.42);transition:transform .15s ease,box-shadow .2s ease;touch-action:none;-webkit-touch-callout:none;user-select:none}
+.quiti-fab svg{width:18px;height:18px;pointer-events:none}
+.quiti-fab.is-holding{transform:scale(.92)}
+.quiti-fab::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;border:2px solid #161514;background:#7baf8a}
+.quiti-fab.is-error::after{background:#d64b52;animation:quitiAlert 2.2s ease-in-out infinite}
+@keyframes quitiAlert{0%,100%{box-shadow:0 0 0 0 rgba(214,75,82,.4)}50%{box-shadow:0 0 0 4px rgba(214,75,82,0)}}
+.quiti-fab-x{position:absolute;left:50%;top:-38px;transform:translateX(-50%) scale(1);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#8d2334;color:#fff;border:1px solid rgba(255,255,255,.3);box-shadow:0 8px 18px rgba(0,0,0,.45);animation:quitiPop .16s ease-out forwards;cursor:pointer}
+.quiti-fab-x.is-over{animation:none;opacity:1;background:#c1394f;transform:translateX(-50%) scale(1.12);box-shadow:0 0 0 4px rgba(193,57,79,.3),0 8px 18px rgba(0,0,0,.45)}
+@keyframes quitiPop{from{opacity:0;transform:translateX(-50%) translateY(6px) scale(.7)}to{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+.quiti-fab:hover{transform:translateY(-2px);box-shadow:0 14px 26px rgba(119,44,60,.48)}
+.quiti-fab.is-holding,.quiti-fab.is-holding:hover{transform:scale(.92)}
+.quiti-panel{position:fixed;right:16px;bottom:18px;z-index:61;display:flex;flex-direction:column;width:min(320px,calc(100vw - 24px));height:min(56vh,430px);border:1px solid var(--divider);border-radius:16px;background:var(--surface);box-shadow:0 24px 56px rgba(0,0,0,.48);overflow:hidden}
+.quiti-head{display:flex;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid var(--divider);background:var(--surface-2)}
+.quiti-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#7baf8a;box-shadow:0 0 0 3px rgba(123,175,138,.18)}
+.quiti-dot.is-error{background:#d64b52;box-shadow:0 0 0 3px rgba(214,75,82,.18)}
+.quiti-head b{display:block;font-size:13px}
+.quiti-head small{display:block;margin-top:1px;font-size:10px;color:var(--soft-text)}
+.quiti-head-actions{margin-left:auto;display:flex;gap:2px}
+.quiti-head-actions button{display:grid;place-items:center;width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--soft-text)}
+.quiti-head-actions button:hover{background:rgba(255,255,255,.07);color:var(--main-text)}
+.quiti-chat{flex:1;display:flex;flex-direction:column;gap:6px;padding:10px;overflow-y:auto;scrollbar-width:thin}
+.quiti-msg{max-width:88%;padding:7px 10px;border-radius:11px;font-size:12.5px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.quiti-msg.user{align-self:flex-end;border:1px solid rgba(183,111,126,.35);border-bottom-right-radius:4px;background:rgba(119,44,60,.28);color:#f4dfe3}
+.quiti-msg.assistant{align-self:flex-start;border:1px solid var(--divider);border-bottom-left-radius:4px;background:var(--surface-2);color:var(--main-text)}
+.quiti-hint{align-self:center;max-width:92%;margin:6px 0;font-size:11.5px;line-height:1.5;text-align:center;color:var(--soft-text)}
+.quiti-suggestions{display:flex;flex-wrap:wrap;gap:5px;padding:0 10px 7px}
+.quiti-suggestions button{min-height:28px;padding:0 9px;border:1px solid var(--divider);border-radius:999px;background:var(--surface-2);color:var(--soft-text);font-size:11px;font-weight:600}
+.quiti-suggestions button:hover{color:var(--main-text);border-color:rgba(255,255,255,.2)}
+.quiti-form{display:flex;gap:6px;padding:8px 10px 9px;border-top:1px solid var(--divider)}
+.quiti-form textarea{flex:1;min-height:38px;max-height:76px;padding:8px 10px;border:1px solid var(--divider);border-radius:10px;background:var(--surface-2);color:var(--main-text);font-size:12.5px;line-height:1.3;resize:none}
+.quiti-form button{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:10px;background:var(--wine);color:#fff}
+.quiti-form button:hover{background:var(--wine-bright)}
+.quiti-form button:disabled{opacity:.5;cursor:default}
+.quiti-typing{display:inline-flex;gap:3px;padding:2px 0}
+.quiti-typing i{width:5px;height:5px;border-radius:50%;background:var(--soft-text);animation:quitiBlink 1s infinite}
+.quiti-typing i:nth-child(2){animation-delay:.15s}
+.quiti-typing i:nth-child(3){animation-delay:.3s}
+@keyframes quitiBlink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.light-mode .quiti-panel{background:#fff}
+.light-mode .quiti-msg.assistant{background:#f7f5f2}
+.light-mode .quiti-form textarea,.light-mode .quiti-suggestions button{background:#f7f5f2}
+@media(max-width:760px){
+ .quiti-fab{right:12px;bottom:92px;width:42px;height:42px}
+ .tpv-shell:has(.mobile-send-banner) .quiti-fab{bottom:178px}
+ .quiti-panel{left:8px;right:8px;bottom:70px;width:auto;height:min(52vh,400px)}
+}

@@ -32,6 +32,7 @@ En hora punta una comanda se pierde entre papel, avisos de WhatsApp y prisas. El
 - **Cada camarero manda.** Su orden de zonas y categorías se guarda por persona; los ajustes de cocina también se recuerdan.
 - **Copias de seguridad.** Descargar y restaurar el estado completo para pasar los datos entre local y Vercel.
 - **Tutorial interactivo.** Recorrido guiado por la app con foco por etapas, sin prisa y adaptado a móvil.
+- **Quiti AI.** Burbuja de ayuda permanente: consulta comandas, mesas, carta y ventas en directo, y ejecuta cambios sencillos con confirmación.
 - **Pensado para mayores y niños.** Letra grande, botones amplios, sin scroll horizontal y colores por categoría y estado.
 - **Resumen de negocio real.** Filtros por rango de fechas, presets (hoy, ayer, 7 días, mes actual, mes pasado) y días de la semana; línea de ventas tipo trading con temporalidades automáticas, rosco por categoría, tarjetas por producto con su minigráfica y ranking de camareros.
 
@@ -74,7 +75,8 @@ Abre [http://localhost:3000](http://localhost:3000). La carta inicial se crea so
 
 | Variable | Uso |
 | --- | --- |
-| `DEEPSEEK_API_KEY` | Analizar chats de WhatsApp con IA. |
+| `DEEPSEEK_API_KEY` | Analizar chats de WhatsApp y responder con Quiti AI. |
+| `DEEPSEEK_MODEL` | Modelo de DeepSeek para Quiti. Por defecto `deepseek-chat`. |
 | `KV_REST_API_URL` | URL de Upstash Redis (producción). |
 | `KV_REST_API_TOKEN` | Token de Upstash Redis (producción). |
 | `TPV_USERS` | Usuarios y PINs en JSON. `role` puede ser `admin` (gerencia) o `staff` (sala, barra y cocina). Ejemplo: `{"Topete":{"pin":"1234","role":"admin"},"Diego":{"pin":"2345","role":"staff"}}`. |
@@ -142,6 +144,20 @@ Sirve para llevar los datos del ordenador a Vercel o para guardar una copia ante
 
 Desde la sección **Tutorial**, el botón «Iniciar tutorial» recorre la app paso a paso: oscurece todo, ilumina solo el elemento explicado y navega sola entre zonas, mesas, comanda, ticket, cocina, carta y resumen. Se puede salir en cualquier momento y funciona igual en móvil y escritorio.
 
+## Quiti AI
+
+La burbuja **Quiti AI** está siempre abajo a la derecha. Sirve para resolver dudas, revisar el estado real del bar o pedir cambios sin salir de la pantalla.
+
+- **En directo**: consulta comandas abiertas, mesas, carta, stock, tickets y resumen de ventas.
+- **Acciones**: marcar una comanda o un área como lista, marcar entregada, cerrar cuentas y, para gerencia, editar precio, disponibilidad, stock o mesas.
+- **Confirmación**: cerrar cuentas, cambiar precios o stock y eliminar mesas exige confirmación en el chat antes de ejecutarse.
+- **Memoria**: guarda la conversación por camarero en el navegador (últimos 40 mensajes) y permite empezar de cero.
+- **Varias llamadas encadenadas**: hasta 12 pasos de herramientas por respuesta, en streaming y con 5 minutos de margen en el servidor.
+- **Permisos**: las herramientas de gerencia se bloquean si la sesión es de sala/barra/cocina.
+- **Privacidad**: la clave de DeepSeek vive solo en el servidor.
+
+DeepSeek no tiene modelos «flash» ni «pro». El equivalente rápido y barato es `deepseek-chat`, que es el que se usa por defecto. Para más razonamiento puedes poner `DEEPSEEK_MODEL=deepseek-reasoner`. Los límites prácticos del modelo son contexto de 128k y hasta 8k de respuesta; desde la app se envían los últimos 30 mensajes para mantener el contexto sin disparar el coste. La IA puede equivocarse: las acciones delicadas se confirman antes de ejecutarse.
+
 ## API
 
 | Ruta | Métodos | Función |
@@ -157,6 +173,7 @@ Desde la sección **Tutorial**, el botón «Iniciar tutorial» recorre la app pa
 | `/api/health` | `GET` | Comprobar que el almacenamiento está configurado. |
 | `/api/analyze-whatsapp` | `POST` | Análisis del chat con DeepSeek. |
 | `/api/import-whatsapp` | `POST` | Guardar las comandas revisadas en el historial. |
+| `/api/assistant` | `POST` | Quiti AI: chat con herramientas sobre el estado real, en streaming. |
 
 ## Estructura
 
@@ -170,6 +187,7 @@ components/
   ticket-history.tsx    Historial de ventas, filtros y CSV
   receipt.tsx           Ticket imprimible de 80 mm
   payment-modal.tsx     Cobro en efectivo, tarjeta o Bizum
+  quiti-ai.tsx          Burbuja de chat y memoria por camarero
   sales-chart.tsx       Gráfica TradingView
   whatsapp-import-review.tsx
 lib/
